@@ -86,41 +86,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerMutation = useMutation({
     mutationFn: async (credentials: RegisterData) => {
-      const res = await apiRequest("POST", "/api/register", credentials);
-      const data = await res.json();
-      
-      // Check if the response indicates an error
-      if (!data.success) {
-        // Handle validation errors
-        if (data.errors) {
-          const errorMessages: string[] = [];
+      console.log("[Auth] Attempting registration for:", credentials.email);
+      try {
+        const res = await apiRequest("POST", "/api/register", credentials);
+        const data = await res.json();
+        console.log("[Auth] Registration response:", data);
+        
+        // Check if the response indicates an error
+        if (!data.success) {
+          console.error("[Auth] Registration failed:", data);
           
-          // Extract validation error messages
-          Object.entries(data.errors).forEach(([field, fieldErrors]: [string, any]) => {
-            if (field === "_errors" && Array.isArray(fieldErrors) && fieldErrors.length) {
-              errorMessages.push(...fieldErrors);
-            } else if (typeof fieldErrors === "object") {
-              // Handle nested errors (e.g., password errors)
-              Object.entries(fieldErrors).forEach(([_, nestedErrors]: [string, any]) => {
-                if (nestedErrors._errors && Array.isArray(nestedErrors._errors)) {
-                  errorMessages.push(...nestedErrors._errors);
-                }
-              });
-            }
-          });
-          
-          // Create a readable error message
-          const errorMessage = errorMessages.length > 0 
-            ? errorMessages.join(" ") 
-            : data.message || "Registration failed";
+          // Handle validation errors
+          if (data.errors) {
+            const errorMessages: string[] = [];
             
-          throw new Error(errorMessage);
+            // Extract validation error messages
+            Object.entries(data.errors).forEach(([field, fieldErrors]: [string, any]) => {
+              console.log("[Auth] Validation error in field:", field, fieldErrors);
+              if (field === "_errors" && Array.isArray(fieldErrors) && fieldErrors.length) {
+                errorMessages.push(...fieldErrors);
+              } else if (typeof fieldErrors === "object") {
+                // Handle nested errors (e.g., password errors)
+                Object.entries(fieldErrors).forEach(([nestedField, nestedErrors]: [string, any]) => {
+                  console.log("[Auth] Nested validation error:", nestedField, nestedErrors);
+                  if (nestedErrors._errors && Array.isArray(nestedErrors._errors)) {
+                    errorMessages.push(...nestedErrors._errors);
+                  }
+                });
+              }
+            });
+            
+            // Create a readable error message
+            const errorMessage = errorMessages.length > 0 
+              ? errorMessages.join(" ") 
+              : data.message || "Registration failed";
+            
+            console.error("[Auth] Formatted registration error:", errorMessage);  
+            throw new Error(errorMessage);
+          }
+          
+          throw new Error(data.message || "Registration failed");
         }
         
-        throw new Error(data.message || "Registration failed");
+        console.log("[Auth] Registration successful for:", data.user?.email);
+        return data.user;
+      } catch (error) {
+        console.error("[Auth] Registration request error:", error);
+        throw error;
       }
-      
-      return data.user;
     },
     onSuccess: (user: User) => {
       queryClient.setQueryData(["/api/user"], user);
