@@ -15,6 +15,8 @@ import {
   type Session,
   type InsertSession
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, and, inArray } from "drizzle-orm";
 
 // Extend the storage interface with our new methods
 export interface IStorage {
