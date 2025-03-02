@@ -2,20 +2,65 @@ import { pgTable, text, serial, integer, jsonb, timestamp } from "drizzle-orm/pg
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Users table (kept from original)
+// Users table - enhanced for authentication
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  email: text("email").notNull().unique(),
+  password_hash: text("password_hash").notNull(),
+  created_at: timestamp("created_at").notNull().defaultNow(),
+  last_login: timestamp("last_login"),
+  is_active: integer("is_active").notNull().default(1),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
-  password: true,
+  email: true,
+  password_hash: true,
+});
+
+// Registration schema with password confirmation
+export const userRegistrationSchema = z.object({
+  username: z.string().min(3).max(50),
+  email: z.string().email(),
+  password: z.string().min(8)
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, 
+      "Password must contain at least one uppercase letter, one lowercase letter, and one number"),
+  confirm_password: z.string()
+}).refine(data => data.password === data.confirm_password, {
+  message: "Passwords don't match",
+  path: ["confirm_password"]
+});
+
+// Login schema
+export const userLoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string()
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type UserRegistration = z.infer<typeof userRegistrationSchema>;
+export type UserLogin = z.infer<typeof userLoginSchema>;
+
+// User profiles table for additional user information
+export const userProfiles = pgTable("user_profiles", {
+  id: serial("id").primaryKey(),
+  user_id: integer("user_id").notNull().unique(),
+  display_name: text("display_name"),
+  bio: text("bio"),
+  avatar_url: text("avatar_url"),
+  philosophical_interests: jsonb("philosophical_interests").$type<string[]>(),
+  updated_at: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({
+  id: true,
+  updated_at: true,
+});
+
+export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
+export type UserProfile = typeof userProfiles.$inferSelect;
 
 // Statements table
 export const statements = pgTable("statements", {
@@ -93,3 +138,18 @@ export const updateSessionResultsSchema = z.object({
 });
 
 export type UpdateSessionResults = z.infer<typeof updateSessionResultsSchema>;
+
+// Auth sessions table for user authentication (separate from assessment sessions)
+export const authSessions = pgTable("auth_sessions", {
+  id: serial("id").primaryKey(),
+  sid: text("sid").notNull().unique(),
+  sess: jsonb("sess").notNull(),
+  expire: timestamp("expire").notNull(),
+});
+
+export const insertAuthSessionSchema = createInsertSchema(authSessions).omit({
+  id: true,
+});
+
+export type InsertAuthSession = z.infer<typeof insertAuthSessionSchema>;
+export type AuthSession = typeof authSessions.$inferSelect;

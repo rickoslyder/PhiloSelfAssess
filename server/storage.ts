@@ -2,6 +2,10 @@ import {
   users,
   type User,
   type InsertUser,
+  type UserRegistration,
+  userProfiles,
+  type UserProfile,
+  type InsertUserProfile,
   statements,
   type Statement,
   type InsertStatement,
@@ -13,17 +17,26 @@ import {
   type InsertUserResponse,
   sessions,
   type Session,
-  type InsertSession
+  type InsertSession,
+  authSessions
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, inArray } from "drizzle-orm";
 
 // Extend the storage interface with our new methods
 export interface IStorage {
-  // User methods (kept from original)
+  // User methods - enhanced for authentication
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserLastLogin(id: number): Promise<User>;
+  getUserWithProfile(id: number): Promise<{user: User, profile?: UserProfile} | undefined>;
+
+  // User profile methods
+  getUserProfile(userId: number): Promise<UserProfile | undefined>;
+  createUserProfile(profile: InsertUserProfile): Promise<UserProfile>;
+  updateUserProfile(userId: number, profile: Partial<InsertUserProfile>): Promise<UserProfile>;
 
   // Statement methods
   getStatements(difficulty?: string, categories?: string[]): Promise<Statement[]>;
@@ -38,19 +51,26 @@ export interface IStorage {
   // User response methods
   saveResponse(response: InsertUserResponse): Promise<UserResponse>;
   getResponsesBySessionId(sessionId: string): Promise<UserResponse[]>;
+  getResponsesByUserId(userId: number): Promise<UserResponse[]>;
 
   // Session methods
   createSession(session: InsertSession): Promise<Session>;
   getSessionBySessionId(sessionId: string): Promise<Session | undefined>;
   updateSessionResults(sessionId: string, results: Record<string, number>): Promise<Session>;
+  getUserSessions(userId: number): Promise<Session[]>;
+  linkSessionToUser(sessionId: string, userId: number): Promise<Session>;
 
   // Sample data initialization
   seedSampleData(): Promise<void>;
+  
+  // Auth session store for Express session
+  sessionStore: any;
 }
 
 // In-memory storage implementation
 export class MemStorage implements IStorage {
   private users: Map<number, User>;
+  private userProfiles: Map<number, UserProfile>;
   private statements: Map<number, Statement>;
   private buckets: Map<string, PhilosophicalBucket>;
   private responses: UserResponse[];
@@ -58,14 +78,19 @@ export class MemStorage implements IStorage {
 
   // Counters for generating IDs
   private userIdCounter: number;
+  private profileIdCounter: number;
   private statementIdCounter: number;
   private bucketIdCounter: number;
   private responseIdCounter: number;
   private sessionIdCounter: number;
+  
+  // Auth session store
+  sessionStore: any;
 
   constructor() {
     // Initialize storage
     this.users = new Map();
+    this.userProfiles = new Map();
     this.statements = new Map();
     this.buckets = new Map();
     this.responses = [];
@@ -73,13 +98,20 @@ export class MemStorage implements IStorage {
 
     // Initialize counters
     this.userIdCounter = 1;
+    this.profileIdCounter = 1;
     this.statementIdCounter = 1;
     this.bucketIdCounter = 1;
     this.responseIdCounter = 1;
     this.sessionIdCounter = 1;
+    
+    // Create a memory store for session
+    const MemoryStore = require('memorystore')(require('express-session'));
+    this.sessionStore = new MemoryStore({
+      checkPeriod: 86400000 // prune expired entries every 24h
+    });
   }
 
-  // User methods (kept from original)
+  // User auth methods
   async getUser(id: number): Promise<User | undefined> {
     return this.users.get(id);
   }
@@ -89,12 +121,88 @@ export class MemStorage implements IStorage {
       (user) => user.username === username,
     );
   }
+  
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.email === email,
+    );
+  }
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.userIdCounter++;
-    const user: User = { ...insertUser, id };
+    const now = new Date();
+    const user: User = { 
+      ...insertUser, 
+      id, 
+      created_at: now,
+      last_login: now,
+      is_active: 1
+    };
     this.users.set(id, user);
     return user;
+  }
+  
+  async updateUserLastLogin(id: number): Promise<User> {
+    const user = this.users.get(id);
+    if (!user) {
+      throw new Error(`User with ID ${id} not found`);
+    }
+    
+    const updatedUser = {
+      ...user,
+      last_login: new Date()
+    };
+    
+    this.users.set(id, updatedUser);
+    return updatedUser;
+  }
+  
+  async getUserWithProfile(id: number): Promise<{user: User, profile?: UserProfile} | undefined> {
+    const user = await this.getUser(id);
+    if (!user) return undefined;
+    
+    const profile = await this.getUserProfile(id);
+    return { user, profile };
+  }
+  
+  // User profile methods
+  async getUserProfile(userId: number): Promise<UserProfile | undefined> {
+    return Array.from(this.userProfiles.values()).find(
+      (profile) => profile.user_id === userId,
+    );
+  }
+  
+  async createUserProfile(profile: InsertUserProfile): Promise<UserProfile> {
+    const id = this.profileIdCounter++;
+    const userProfile: UserProfile = {
+      ...profile,
+      id,
+      updated_at: new Date()
+    };
+    this.userProfiles.set(id, userProfile);
+    return userProfile;
+  }
+  
+  async updateUserProfile(userId: number, profile: Partial<InsertUserProfile>): Promise<UserProfile> {
+    const existingProfile = await this.getUserProfile(userId);
+    
+    if (existingProfile) {
+      const updatedProfile = {
+        ...existingProfile,
+        ...profile,
+        updated_at: new Date()
+      };
+      this.userProfiles.set(existingProfile.id, updatedProfile);
+      return updatedProfile;
+    } else {
+      return this.createUserProfile({
+        user_id: userId,
+        display_name: profile.display_name || null,
+        bio: profile.bio || null,
+        avatar_url: profile.avatar_url || null,
+        philosophical_interests: profile.philosophical_interests || []
+      });
+    }
   }
 
   // Statement methods
@@ -171,14 +279,19 @@ export class MemStorage implements IStorage {
   async getResponsesBySessionId(sessionId: string): Promise<UserResponse[]> {
     return this.responses.filter(r => r.session_id === sessionId);
   }
+  
+  async getResponsesByUserId(userId: number): Promise<UserResponse[]> {
+    return this.responses.filter(r => r.user_id === userId);
+  }
 
   // Session methods
   async createSession(insertSession: InsertSession): Promise<Session> {
     const id = this.sessionIdCounter++;
+    const now = new Date();
     const session: Session = {
       ...insertSession,
       id,
-      created_at: new Date().toISOString()
+      created_at: now
     };
     this.sessions.set(session.session_id, session);
     return session;
@@ -186,6 +299,28 @@ export class MemStorage implements IStorage {
 
   async getSessionBySessionId(sessionId: string): Promise<Session | undefined> {
     return this.sessions.get(sessionId);
+  }
+  
+  async getUserSessions(userId: number): Promise<Session[]> {
+    return Array.from(this.sessions.values())
+      .filter(session => session.user_id === userId)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }
+  
+  async linkSessionToUser(sessionId: string, userId: number): Promise<Session> {
+    const session = this.sessions.get(sessionId);
+    
+    if (!session) {
+      throw new Error(`Session with ID ${sessionId} not found`);
+    }
+    
+    const updatedSession: Session = {
+      ...session,
+      user_id: userId
+    };
+    
+    this.sessions.set(sessionId, updatedSession);
+    return updatedSession;
   }
 
   async updateSessionResults(
