@@ -10,6 +10,17 @@ import {
 import { nanoid } from "nanoid";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Seed database with sample data (for development)
+  app.post("/api/seed", async (req, res) => {
+    try {
+      await storage.seedSampleData();
+      res.status(200).json({ success: true, message: "Database seeded successfully" });
+    } catch (error) {
+      console.error("Failed to seed database:", error);
+      res.status(500).json({ error: "Failed to seed database" });
+    }
+  });
+
   // Get all statements with optional filtering
   app.get("/api/statements", async (req, res) => {
     const difficulty = req.query.difficulty as string || 'beginner';
@@ -165,15 +176,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Sample data initialization endpoint (in a real app this would be done via a seeding script)
-  app.post("/api/seed", async (req, res) => {
-    try {
-      await storage.seedSampleData();
-      res.json({ success: true, message: "Sample data initialized successfully" });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to initialize sample data" });
-    }
-  });
+  // Other routes continue above...
 
   const httpServer = createServer(app);
   return httpServer;
