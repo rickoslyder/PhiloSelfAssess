@@ -526,9 +526,13 @@ export function setupAuth(app: Express) {
     
     // Initiate Replit OAuth login
     app.get("/api/auth/replit", (req: Request, res: Response) => {
-      const redirectUri = process.env.NODE_ENV === "production"
-        ? "https://your-app-url.replit.app/api/auth/replit/callback"
-        : "http://localhost:5000/api/auth/replit/callback";
+      // Get the host from environment or use default localhost
+      const host = 
+        process.env.REPL_SLUG ? 
+        `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.dev` : 
+        "http://localhost:5000";
+        
+      const redirectUri = `${host}/api/auth/replit/callback`;
       
       // Save state in session to prevent CSRF attacks
       const state = randomBytes(16).toString("hex");
@@ -560,9 +564,13 @@ export function setupAuth(app: Express) {
         delete req.session.oauthState;
         
         // Exchange authorization code for access token
-        const redirectUri = process.env.NODE_ENV === "production"
-          ? "https://your-app-url.replit.app/api/auth/replit/callback"
-          : "http://localhost:5000/api/auth/replit/callback";
+        // Get the host from environment or use default localhost
+        const host = 
+          process.env.REPL_SLUG ? 
+          `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.dev` : 
+          "http://localhost:5000";
+          
+        const redirectUri = `${host}/api/auth/replit/callback`;
         
         const tokenUrl = "https://replit.com/auth/token";
         const tokenResponse = await fetch(tokenUrl, {
