@@ -39,24 +39,41 @@ export default function Questionnaire() {
   const [isSaving, setIsSaving] = useState(false);
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
   
+  // Define TypeScript interfaces
+  interface SessionData {
+    id: number;
+    session_id: string;
+    user_id?: number;
+    difficulty: string;
+    categories: string[];
+    created_at: string;
+    results?: Record<string, number>;
+  }
+
   // Fetch session data
-  const { data: sessionData, isLoading: isLoadingSession } = useQuery({
+  const { data: sessionData, isLoading: isLoadingSession } = useQuery<SessionData>({
     queryKey: [`/api/sessions/${sessionId}`],
     enabled: !!sessionId,
   });
 
   // Fetch statements for the session
-  const { data: statements, isLoading: isLoadingStatements } = useQuery({
-    queryKey: [`/api/statements?difficulty=${sessionData?.difficulty}&categories=${sessionData?.categories.join(',')}`],
+  const { data: statements, isLoading: isLoadingStatements } = useQuery<Statement[]>({
+    queryKey: [`/api/statements?difficulty=${sessionData?.difficulty}&categories=${sessionData?.categories?.join(',')}`],
     enabled: !!sessionData,
   });
 
+  // Define category type
+  interface CategoryGroup {
+    category: string;
+    statements: Statement[];
+  }
+  
   // Group statements by category
-  const statementsByCategory = useMemo(() => {
+  const statementsByCategory = useMemo<CategoryGroup[]>(() => {
     if (!statements) return [];
     
     const categoriesInOrder = sessionData?.categories || [];
-    const grouped = categoriesInOrder.map(category => ({
+    const grouped = categoriesInOrder.map((category: string) => ({
       category,
       statements: statements.filter((s: Statement) => s.category === category)
     }));
@@ -65,7 +82,7 @@ export default function Questionnaire() {
   }, [statements, sessionData]);
 
   // Current category data
-  const currentCategory = useMemo(() => {
+  const currentCategory = useMemo<CategoryGroup | null>(() => {
     if (!statementsByCategory.length) return null;
     return statementsByCategory[currentCategoryIndex];
   }, [statementsByCategory, currentCategoryIndex]);
@@ -181,7 +198,7 @@ export default function Questionnaire() {
         </div>
         <Button 
           variant="ghost" 
-          className="text-neutral-600 hover:text-primary flex items-center text-sm"
+          className="text-blue-600 hover:bg-blue-50 flex items-center text-sm font-medium"
           onClick={() => setInfoDialogOpen(true)}
         >
           <InfoIcon className="h-4 w-4 mr-1" />
@@ -264,7 +281,7 @@ export default function Questionnaire() {
           variant="outline"
           onClick={handlePrevious}
           disabled={currentCategoryIndex === 0}
-          className="text-neutral-800 flex items-center"
+          className="border-gray-300 text-gray-800 hover:bg-gray-100 font-medium flex items-center"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
           Previous
@@ -272,7 +289,7 @@ export default function Questionnaire() {
         <div className="flex space-x-3">
           <Button
             variant="outline"
-            className="border-primary text-primary hover:bg-primary-light/10"
+            className="border-blue-400 text-blue-600 hover:bg-blue-50 font-medium"
             onClick={saveAndExit}
             disabled={isSaving || saveResponseMutation.isPending}
           >
@@ -281,7 +298,7 @@ export default function Questionnaire() {
           </Button>
           <Button
             onClick={handleNext}
-            className="bg-primary hover:bg-primary-dark text-white flex items-center"
+            className="bg-primary hover:bg-primary/90 text-white font-medium flex items-center"
           >
             {currentCategoryIndex < statementsByCategory.length - 1 ? (
               <>
