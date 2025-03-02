@@ -478,9 +478,9 @@ export class DatabaseStorage implements IStorage {
     const [statement] = await db.insert(statements).values({
       category: insertStatement.category,
       statement: insertStatement.statement,
-      bucket_tags: insertStatement.bucket_tags,
-      difficulty: insertStatement.difficulty,
-      weight: insertStatement.weight
+      bucket_tags: insertStatement.bucket_tags as any,
+      difficulty: insertStatement.difficulty || 'beginner',
+      weight: insertStatement.weight || 1
     }).returning();
     return statement;
   }
@@ -499,7 +499,7 @@ export class DatabaseStorage implements IStorage {
     const [bucket] = await db.insert(philosophicalBuckets).values({
       name: insertBucket.name,
       description: insertBucket.description,
-      resources: insertBucket.resources
+      resources: insertBucket.resources as any
     }).returning();
     return bucket;
   }
@@ -547,8 +547,8 @@ export class DatabaseStorage implements IStorage {
     const sessionData = {
       session_id: insertSession.session_id,
       user_id: insertSession.user_id, 
-      difficulty: insertSession.difficulty,
-      categories: insertSession.categories,
+      difficulty: insertSession.difficulty || 'beginner',
+      categories: insertSession.categories as any,
     };
     
     const [session] = await db.insert(sessions).values(sessionData).returning();
