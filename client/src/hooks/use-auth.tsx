@@ -39,19 +39,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<User | null, Error>({
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
+    onSuccess: (userData) => {
+      console.log("[Auth] User data loaded:", userData ? "Authenticated" : "Not authenticated");
+    },
+    onError: (err) => {
+      console.error("[Auth] Failed to load user data:", err);
+    }
   });
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
-      const res = await apiRequest("POST", "/api/login", credentials);
-      const data = await res.json();
-      
-      // Check if the response indicates an error
-      if (!data.success) {
-        throw new Error(data.message || "Invalid email or password");
+      console.log("[Auth] Attempting login for:", credentials.email);
+      try {
+        const res = await apiRequest("POST", "/api/login", credentials);
+        const data = await res.json();
+        console.log("[Auth] Login response:", data);
+        
+        // Check if the response indicates an error
+        if (!data.success) {
+          console.error("[Auth] Login failed:", data.message);
+          throw new Error(data.message || "Invalid email or password");
+        }
+        
+        console.log("[Auth] Login successful for:", data.user?.email);
+        return data.user;
+      } catch (error) {
+        console.error("[Auth] Login request error:", error);
+        throw error;
       }
-      
-      return data.user;
     },
     onSuccess: (user: User) => {
       queryClient.setQueryData(["/api/user"], user);
