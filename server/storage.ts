@@ -475,7 +475,13 @@ export class DatabaseStorage implements IStorage {
   }
   
   async createStatement(insertStatement: InsertStatement): Promise<Statement> {
-    const [statement] = await db.insert(statements).values(insertStatement).returning();
+    const [statement] = await db.insert(statements).values({
+      category: insertStatement.category,
+      statement: insertStatement.statement,
+      bucket_tags: insertStatement.bucket_tags,
+      difficulty: insertStatement.difficulty,
+      weight: insertStatement.weight
+    }).returning();
     return statement;
   }
   
