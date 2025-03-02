@@ -465,7 +465,8 @@ export class DatabaseStorage implements IStorage {
       query = query.where(inArray(statements.category, categories));
     }
     
-    return await query;
+    const results = await query;
+    return results;
   }
   
   async getStatementById(id: number): Promise<Statement | undefined> {
@@ -479,7 +480,8 @@ export class DatabaseStorage implements IStorage {
   }
   
   async getAllBuckets(): Promise<PhilosophicalBucket[]> {
-    return await db.select().from(philosophicalBuckets);
+    const results = await db.select().from(philosophicalBuckets);
+    return results;
   }
   
   async getBucketByName(name: string): Promise<PhilosophicalBucket | undefined> {
@@ -520,9 +522,10 @@ export class DatabaseStorage implements IStorage {
   }
   
   async getResponsesBySessionId(sessionId: string): Promise<UserResponse[]> {
-    return await db.select()
+    const results = await db.select()
       .from(userResponses)
       .where(eq(userResponses.session_id, sessionId));
+    return results;
   }
   
   async createSession(insertSession: InsertSession): Promise<Session> {
