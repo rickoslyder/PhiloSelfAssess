@@ -74,7 +74,12 @@ export function setupAuth(app: Express) {
   });
   
   // Determine if we're in production
-  const isProduction = process.env.NODE_ENV === "production";
+  // In Replit, we can check the REPL_ENVIRONMENT or REPL_SLUG to determine if we're in production
+  const isReplitProduction = process.env.REPL_ENVIRONMENT === 'production' || 
+                            (process.env.REPL_SLUG && !process.env.REPL_OWNER);
+  const isProduction = process.env.NODE_ENV === "production" || isReplitProduction;
+  
+  log(`Auth environment: NODE_ENV=${process.env.NODE_ENV}, REPL_ENVIRONMENT=${process.env.REPL_ENVIRONMENT}, isProduction=${isProduction}`, "auth");
   
   // Trust proxy (needed for cookies to work through Replit proxy)
   app.set('trust proxy', 1);
@@ -541,6 +546,8 @@ export function setupAuth(app: Express) {
       "/api/auth/google/callback",
       (req: Request, res: Response, next: NextFunction) => {
         log(`Google OAuth callback received. Query: ${JSON.stringify(req.query)}`, "auth");
+        log(`Cookies received: ${JSON.stringify(req.headers.cookie)}`, "auth");
+        log(`Session info: ${req.session.id}`, "auth");
         
         // Add detailed error handling for passport authentication
         passport.authenticate("google", { failureRedirect: "/auth" }, (err, user, info) => {
@@ -562,6 +569,17 @@ export function setupAuth(app: Express) {
             }
             
             log(`Google OAuth login successful for user: ${user.email}`, "auth");
+            // This header helps debug possible cookie issues
+            res.setHeader('X-Auth-Callback-Success', 'true');
+            
+            // Set a specific cookie for testing cookie functionality
+            res.cookie('auth_test', 'success', { 
+              maxAge: 60000, // 1 minute
+              httpOnly: true,
+              secure: isProduction,
+              sameSite: isProduction ? 'none' : 'lax'
+            });
+            
             return res.redirect("/");
           });
         })(req, res, next);
@@ -619,11 +637,15 @@ export function setupAuth(app: Express) {
     // Replit OAuth callback
     app.get("/api/auth/replit/callback", async (req: Request, res: Response) => {
       try {
+        log(`Replit OAuth callback received. Query: ${JSON.stringify(req.query)}`, "auth");
+        log(`Cookies received: ${JSON.stringify(req.headers.cookie)}`, "auth");
+        log(`Session info: ${req.session.id}`, "auth");
+        
         const { code, state } = req.query;
         
         // Verify state to prevent CSRF attacks
         if (!state || state !== req.session.oauthState) {
-          log("Replit OAuth callback: Invalid state", "auth");
+          log(`Replit OAuth callback: Invalid state. Expected: ${req.session.oauthState}, Got: ${state}`, "auth");
           return res.redirect("/auth?error=invalid_state");
         }
         
@@ -747,7 +769,19 @@ export function setupAuth(app: Express) {
           }
           
           log(`User ${email} logged in via Replit successfully`, "auth");
-          res.redirect("/");
+          
+          // This header helps debug possible cookie issues
+          res.setHeader('X-Auth-Callback-Success', 'true');
+          
+          // Set a specific cookie for testing cookie functionality
+          res.cookie('auth_test', 'success', { 
+            maxAge: 60000, // 1 minute
+            httpOnly: true,
+            secure: isProduction,
+            sameSite: isProduction ? 'none' : 'lax'
+          });
+          
+          return res.redirect("/");
         });
       } catch (error) {
         log(`Replit OAuth error: ${error}`, "auth");
