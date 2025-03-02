@@ -1,7 +1,7 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import { Express, Request, Response, NextFunction } from "express";
+import express, { Express, Request, Response, NextFunction, CookieOptions } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
@@ -94,9 +94,9 @@ export function setupAuth(app: Express) {
       cookie: {
         secure: isProduction, // Only use secure cookies in production
         httpOnly: true,
-        sameSite: isProduction ? 'none' as 'none' : 'lax' as 'lax', // 'none' for cross-site requests in production
+        sameSite: isProduction ? 'none' : 'lax', // 'none' for cross-site requests in production
         maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-      },
+      } as session.CookieOptions,
       proxy: isProduction // Trust the reverse proxy when running in production
     })
   );
@@ -577,8 +577,8 @@ export function setupAuth(app: Express) {
               maxAge: 60000, // 1 minute
               httpOnly: true,
               secure: isProduction,
-              sameSite: isProduction ? 'none' : 'lax' as 'none' | 'lax'
-            });
+              sameSite: isProduction ? 'none' : 'lax'
+            } as CookieOptions);
             
             return res.redirect("/");
           });
@@ -778,8 +778,8 @@ export function setupAuth(app: Express) {
             maxAge: 60000, // 1 minute
             httpOnly: true,
             secure: isProduction,
-            sameSite: isProduction ? 'none' : 'lax' as 'none' | 'lax'
-          });
+            sameSite: isProduction ? 'none' : 'lax'
+          } as CookieOptions);
           
           return res.redirect("/");
         });
