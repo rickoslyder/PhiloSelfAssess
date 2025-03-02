@@ -76,6 +76,9 @@ export function setupAuth(app: Express) {
   // Determine if we're in production
   const isProduction = process.env.NODE_ENV === "production";
   
+  // Trust proxy (needed for cookies to work through Replit proxy)
+  app.set('trust proxy', 1);
+  
   // Configure session middleware
   app.use(
     session({
@@ -86,9 +89,8 @@ export function setupAuth(app: Express) {
       cookie: {
         secure: isProduction, // Only use secure cookies in production
         httpOnly: true,
-        sameSite: 'lax', // Use 'lax' for better compatibility with OAuth flows
+        sameSite: isProduction ? 'none' : 'lax', // 'none' for cross-site requests in production
         maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-        domain: isProduction ? '.replit.app' : undefined, // Match domain for Replit apps in production
       },
       proxy: isProduction, // Trust the reverse proxy when running in production
     })
