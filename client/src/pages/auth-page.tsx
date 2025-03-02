@@ -14,12 +14,26 @@ import { useToast } from "@/hooks/use-toast";
 
 // Helper function for OAuth provider authentication
 const initiateOAuth = (provider: 'google' | 'replit') => {
-  // Add timestamp to track auth flow
+  // Enhanced tracking with both timestamp and random request ID
   const clientTs = Date.now();
-  const authUrl = `/api/auth/${provider}?clientTs=${clientTs}`;
+  const requestId = Math.random().toString(36).substring(2, 15);
   
-  // Log OAuth initiation for debugging
-  console.log(`Starting ${provider} OAuth flow:`, authUrl);
+  // Create cookie for client-side tracking (30 minute expiry)
+  document.cookie = `auth_flow_track=${provider}_${clientTs}_${requestId};path=/;max-age=1800;SameSite=Lax`;
+  
+  // Build auth URL with tracking parameters
+  const authUrl = `/api/auth/${provider}?clientTs=${clientTs}&requestId=${requestId}`;
+  
+  // Comprehensive logging for better debugging
+  console.log(`Starting ${provider} OAuth flow at ${new Date().toISOString()}:`, {
+    provider,
+    clientTs,
+    requestId,
+    url: authUrl,
+    userAgent: navigator.userAgent,
+    referrer: document.referrer,
+    cookiesEnabled: navigator.cookieEnabled
+  });
   
   // Redirect to auth endpoint
   window.location.href = authUrl;
@@ -227,7 +241,7 @@ export default function AuthPage() {
                         type="button" 
                         variant="outline" 
                         className="flex items-center justify-center"
-                        onClick={() => window.location.href = "/api/auth/google"}
+                        onClick={() => initiateOAuth("google")}
                       >
                         <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
                           <path
@@ -255,7 +269,7 @@ export default function AuthPage() {
                         type="button" 
                         variant="outline" 
                         className="flex items-center justify-center bg-[#1e1e1e] text-white hover:bg-[#2d2d2d]"
-                        onClick={() => window.location.href = "/api/auth/replit"}
+                        onClick={() => initiateOAuth("replit")}
                       >
                         <svg className="mr-2 h-4 w-4" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path fillRule="evenodd" clipRule="evenodd" d="M6.93823 20.4074C6.78314 20.2523 6.78314 20 6.93823 19.8449L11.9164 14.8668C12.0715 14.7117 12.3238 14.7117 12.4789 14.8668L13.6031 15.991C13.7582 16.1461 13.7582 16.3984 13.6031 16.5535L9.3007 20.8559C9.14561 21.011 9.14561 21.2633 9.3007 21.4184L13.6031 25.7208C13.7582 25.8759 13.7582 26.1282 13.6031 26.2833L12.4789 27.4075C12.3238 27.5626 12.0715 27.5626 11.9164 27.4075L6.93823 22.4294C6.78314 22.2743 6.78314 22.022 6.93823 21.8669L7.30526 21.4999C7.15017 21.3448 7.15017 21.0925 7.30526 20.9374L6.93823 20.4074Z" fill="white"/>
@@ -363,7 +377,7 @@ export default function AuthPage() {
                         type="button" 
                         variant="outline" 
                         className="flex items-center justify-center"
-                        onClick={() => window.location.href = "/api/auth/google"}
+                        onClick={() => initiateOAuth("google")}
                       >
                         <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
                           <path
@@ -391,7 +405,7 @@ export default function AuthPage() {
                         type="button" 
                         variant="outline" 
                         className="flex items-center justify-center bg-[#1e1e1e] text-white hover:bg-[#2d2d2d]"
-                        onClick={() => window.location.href = "/api/auth/replit"}
+                        onClick={() => initiateOAuth("replit")}
                       >
                         <svg className="mr-2 h-4 w-4" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path fillRule="evenodd" clipRule="evenodd" d="M6.93823 20.4074C6.78314 20.2523 6.78314 20 6.93823 19.8449L11.9164 14.8668C12.0715 14.7117 12.3238 14.7117 12.4789 14.8668L13.6031 15.991C13.7582 16.1461 13.7582 16.3984 13.6031 16.5535L9.3007 20.8559C9.14561 21.011 9.14561 21.2633 9.3007 21.4184L13.6031 25.7208C13.7582 25.8759 13.7582 26.1282 13.6031 26.2833L12.4789 27.4075C12.3238 27.5626 12.0715 27.5626 11.9164 27.4075L6.93823 22.4294C6.78314 22.2743 6.78314 22.022 6.93823 21.8669L7.30526 21.4999C7.15017 21.3448 7.15017 21.0925 7.30526 20.9374L6.93823 20.4074Z" fill="white"/>
