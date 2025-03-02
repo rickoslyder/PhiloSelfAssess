@@ -44,14 +44,28 @@ export default function Results() {
   const chartRef = useRef<HTMLCanvasElement>(null);
   const chartInstance = useRef<ChartJS | null>(null);
 
+  // Define types for API responses
+  interface ResultsData {
+    scores: Record<string, number>;
+    sessionId: string;
+    summary?: string;
+  }
+  
+  interface BucketData {
+    id: number;
+    name: string;
+    description: string;
+    resources: { title: string, url: string }[];
+  }
+
   // Fetch results
-  const { data: results, isLoading } = useQuery({
+  const { data: results, isLoading } = useQuery<ResultsData>({
     queryKey: [`/api/results/${sessionId}`],
     enabled: !!sessionId,
   });
 
   // Fetch buckets data (for descriptions and resources)
-  const { data: buckets } = useQuery({
+  const { data: buckets } = useQuery<BucketData[]>({
     queryKey: [`/api/buckets`],
     enabled: !!results,
   });
@@ -227,7 +241,7 @@ export default function Results() {
             </div>
             <div className="mt-6 border-t border-neutral-100 pt-4">
               <Button 
-                className="w-full bg-accent hover:bg-accent-dark text-white" 
+                className="w-full bg-primary hover:bg-primary/90 text-white font-medium" 
                 onClick={handleDownloadReport}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
@@ -280,21 +294,21 @@ export default function Results() {
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row justify-center gap-4 mb-8">
         <Button 
-          className="bg-primary hover:bg-primary-dark text-white"
+          className="bg-primary hover:bg-primary/90 text-white font-medium"
           onClick={() => navigate("/")}
         >
           <RefreshCcw className="mr-2 h-4 w-4" />
           Retake Assessment
         </Button>
         <Button 
-          className="bg-secondary hover:bg-secondary-dark text-white"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
         >
           <BookOpen className="mr-2 h-4 w-4" />
           Explore Resources
         </Button>
         <Button 
           variant="outline"
-          className="text-neutral-800"
+          className="border-gray-300 text-gray-800 hover:bg-gray-100 font-medium"
           onClick={handleShareResults}
         >
           <Share className="mr-2 h-4 w-4" />
