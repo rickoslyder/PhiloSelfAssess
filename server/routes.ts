@@ -39,6 +39,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sessions", async (req, res) => {
     try {
       console.log("Session creation request body:", req.body);
+      console.log("Expected schema shape:", insertSessionSchema.shape);
+      
+      // Check if session_id is missing from the request body but required by the schema
+      if (!req.body.session_id && insertSessionSchema.shape.session_id) {
+        console.log("Adding session_id to request body");
+        req.body.session_id = nanoid(10);
+      }
+      
       const parseResult = insertSessionSchema.safeParse(req.body);
       
       if (!parseResult.success) {
@@ -46,7 +54,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid session data", details: parseResult.error });
       }
       
-      const sessionId = nanoid(10);
+      const sessionId = req.body.session_id || nanoid(10);
       const session = await storage.createSession({
         categories: parseResult.data.categories,
         difficulty: parseResult.data.difficulty,
