@@ -94,10 +94,10 @@ export function setupAuth(app: Express) {
       cookie: {
         secure: isProduction, // Only use secure cookies in production
         httpOnly: true,
-        sameSite: isProduction ? 'none' : 'lax', // 'none' for cross-site requests in production
+        sameSite: isProduction ? 'none' as 'none' : 'lax' as 'lax', // 'none' for cross-site requests in production
         maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       },
-      proxy: isProduction, // Trust the reverse proxy when running in production
+      proxy: isProduction // Trust the reverse proxy when running in production
     })
   );
   
@@ -577,7 +577,7 @@ export function setupAuth(app: Express) {
               maxAge: 60000, // 1 minute
               httpOnly: true,
               secure: isProduction,
-              sameSite: isProduction ? 'none' : 'lax'
+              sameSite: isProduction ? 'none' : 'lax' as 'none' | 'lax'
             });
             
             return res.redirect("/");
@@ -778,7 +778,7 @@ export function setupAuth(app: Express) {
             maxAge: 60000, // 1 minute
             httpOnly: true,
             secure: isProduction,
-            sameSite: isProduction ? 'none' : 'lax'
+            sameSite: isProduction ? 'none' : 'lax' as 'none' | 'lax'
           });
           
           return res.redirect("/");
