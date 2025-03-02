@@ -199,53 +199,53 @@ export default function Questionnaire() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{formatCategoryName(currentCategory.category)}</DialogTitle>
-            <DialogDescription>
-              {currentCategory.category === "knowledge" && (
-                <>
-                  <p className="mb-2">This category explores how we acquire knowledge and what counts as truth.</p>
-                  <p className="mb-2">Key concepts include:</p>
-                  <ul className="list-disc pl-5 mb-4">
-                    <li><strong>Rationalism:</strong> The view that reason is the primary source of knowledge</li>
-                    <li><strong>Empiricism:</strong> The view that experience and observation are the primary sources of knowledge</li>
-                    <li><strong>Skepticism:</strong> The view that questions our ability to know anything with certainty</li>
-                  </ul>
-                </>
-              )}
-              {currentCategory.category === "morality" && (
-                <>
-                  <p className="mb-2">This category explores how we determine right from wrong and the nature of ethical decisions.</p>
-                  <p className="mb-2">Key concepts include:</p>
-                  <ul className="list-disc pl-5 mb-4">
-                    <li><strong>Consequentialism:</strong> The view that the outcomes of actions determine their moral value</li>
-                    <li><strong>Deontology:</strong> The view that actions should follow moral rules regardless of consequences</li>
-                    <li><strong>Virtue Ethics:</strong> The view that developing good character traits is central to ethics</li>
-                  </ul>
-                </>
-              )}
-              {currentCategory.category === "politics" && (
-                <>
-                  <p className="mb-2">This category explores how society should be organized and the role of government.</p>
-                  <p className="mb-2">Key concepts include:</p>
-                  <ul className="list-disc pl-5 mb-4">
-                    <li><strong>Liberalism:</strong> Emphasizes individual liberty and rights</li>
-                    <li><strong>Communitarianism:</strong> Emphasizes the importance of community and shared values</li>
-                    <li><strong>Social Contract Theory:</strong> Views political legitimacy as deriving from agreement among people</li>
-                  </ul>
-                </>
-              )}
-              {currentCategory.category === "existential" && (
-                <>
-                  <p className="mb-2">This category explores questions about meaning, purpose, and the human condition.</p>
-                  <p className="mb-2">Key concepts include:</p>
-                  <ul className="list-disc pl-5 mb-4">
-                    <li><strong>Existentialism:</strong> Emphasizes individual existence, freedom, and choice</li>
-                    <li><strong>Nihilism:</strong> The view that life has no inherent meaning or value</li>
-                    <li><strong>Religious perspectives:</strong> Views on meaning derived from religious or spiritual frameworks</li>
-                  </ul>
-                </>
-              )}
-            </DialogDescription>
           </DialogHeader>
+          <div className="text-sm text-muted-foreground mt-2">
+            {currentCategory.category === "knowledge" && (
+              <div>
+                <div className="mb-2">This category explores how we acquire knowledge and what counts as truth.</div>
+                <div className="mb-2">Key concepts include:</div>
+                <ul className="list-disc pl-5 mb-4">
+                  <li><strong>Rationalism:</strong> The view that reason is the primary source of knowledge</li>
+                  <li><strong>Empiricism:</strong> The view that experience and observation are the primary sources of knowledge</li>
+                  <li><strong>Skepticism:</strong> The view that questions our ability to know anything with certainty</li>
+                </ul>
+              </div>
+            )}
+            {currentCategory.category === "morality" && (
+              <div>
+                <div className="mb-2">This category explores how we determine right from wrong and the nature of ethical decisions.</div>
+                <div className="mb-2">Key concepts include:</div>
+                <ul className="list-disc pl-5 mb-4">
+                  <li><strong>Consequentialism:</strong> The view that the outcomes of actions determine their moral value</li>
+                  <li><strong>Deontology:</strong> The view that actions should follow moral rules regardless of consequences</li>
+                  <li><strong>Virtue Ethics:</strong> The view that developing good character traits is central to ethics</li>
+                </ul>
+              </div>
+            )}
+            {currentCategory.category === "politics" && (
+              <div>
+                <div className="mb-2">This category explores how society should be organized and the role of government.</div>
+                <div className="mb-2">Key concepts include:</div>
+                <ul className="list-disc pl-5 mb-4">
+                  <li><strong>Liberalism:</strong> Emphasizes individual liberty and rights</li>
+                  <li><strong>Communitarianism:</strong> Emphasizes the importance of community and shared values</li>
+                  <li><strong>Social Contract Theory:</strong> Views political legitimacy as deriving from agreement among people</li>
+                </ul>
+              </div>
+            )}
+            {currentCategory.category === "existential" && (
+              <div>
+                <div className="mb-2">This category explores questions about meaning, purpose, and the human condition.</div>
+                <div className="mb-2">Key concepts include:</div>
+                <ul className="list-disc pl-5 mb-4">
+                  <li><strong>Existentialism:</strong> Emphasizes individual existence, freedom, and choice</li>
+                  <li><strong>Nihilism:</strong> The view that life has no inherent meaning or value</li>
+                  <li><strong>Religious perspectives:</strong> Views on meaning derived from religious or spiritual frameworks</li>
+                </ul>
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
 
