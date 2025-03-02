@@ -54,9 +54,16 @@ app.use((req, res, next) => {
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
-  if (app.get("env") === "development") {
+  
+  // Check if we are using NODE_ENV=production for callback URLs only
+  // or if we're actually in a production build
+  const isProdBuild = process.env.NODE_ENV === "production" && process.env.PROD_BUILD === "true";
+  
+  if (!isProdBuild) {
+    // For development and testing, always use Vite dev server
     await setupVite(app, server);
   } else {
+    // Only use static serving when we have a production build
     serveStatic(app);
   }
 
