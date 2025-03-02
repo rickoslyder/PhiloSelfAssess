@@ -607,7 +607,7 @@ export function setupAuth(app: Express) {
       
       // Redirect to Replit's authorization endpoint
       const authUrl = new URL("https://replit.com/auth/authorize");
-      authUrl.searchParams.append("client_id", process.env.REPLIT_CLIENT_ID);
+      authUrl.searchParams.append("client_id", process.env.REPLIT_CLIENT_ID || "");
       authUrl.searchParams.append("redirect_uri", redirectUri);
       authUrl.searchParams.append("scope", "profile:read");
       authUrl.searchParams.append("response_type", "code");
@@ -635,11 +635,21 @@ export function setupAuth(app: Express) {
         // Determine environment
         const isDevelopment = process.env.NODE_ENV !== "production";
         
-        // In development, use localhost
+        // In development, use localhost or .replit.dev domain
         // In production, use the current hostname from the request
-        const host = isDevelopment
-          ? "http://localhost:5000"
-          : "https://" + (process.env.REPL_SLUG ? `${process.env.REPL_SLUG}.replit.app` : "philoselfassess.replit.app");
+        let host = "http://localhost:5000";
+        
+        if (!isDevelopment) {
+          // Check if we have req.headers.host to determine the actual host
+          const domain = process.env.REPL_SLUG || "philoselfassess";
+          
+          // Support both replit.app and replit.dev domains
+          if (process.env.REPL_ENVIRONMENT === "development") {
+            host = `https://${domain}.replit.dev`;
+          } else {
+            host = `https://${domain}.replit.app`;
+          }
+        }
         
         // Use fixed callback URL for Replit OAuth
         const redirectUri = `${host}/api/auth/replit/callback`;
@@ -653,8 +663,8 @@ export function setupAuth(app: Express) {
             "Content-Type": "application/x-www-form-urlencoded",
           },
           body: new URLSearchParams({
-            client_id: process.env.REPLIT_CLIENT_ID!,
-            client_secret: process.env.REPLIT_CLIENT_SECRET!,
+            client_id: process.env.REPLIT_CLIENT_ID || "",
+            client_secret: process.env.REPLIT_CLIENT_SECRET || "",
             grant_type: "authorization_code",
             code: code as string,
             redirect_uri: redirectUri,
