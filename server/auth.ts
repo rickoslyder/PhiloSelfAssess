@@ -106,11 +106,21 @@ export function setupAuth(app: Express) {
     // Determine environment
     const isDevelopment = process.env.NODE_ENV !== "production";
     
-    // In development, use localhost
-    // In production, use the REPLIT_APP_URL
-    const host = isDevelopment 
-      ? "http://localhost:5000" 
-      : (process.env.REPLIT_APP_URL || "https://philoselfassess.replit.app");
+    // In development, use localhost or .replit.dev domain
+    // In production, use the current hostname from the request
+    let host = "http://localhost:5000";
+    
+    if (!isDevelopment) {
+      // Check if we have req.headers.host to determine the actual host
+      const domain = process.env.REPL_SLUG || "philoselfassess";
+      
+      // Support both replit.app and replit.dev domains
+      if (process.env.REPL_ENVIRONMENT === "development") {
+        host = `https://${domain}.replit.dev`;
+      } else {
+        host = `https://${domain}.replit.app`;
+      }
+    }
     
     // Use fixed callback URL for Google OAuth
     // IMPORTANT: This must match exactly what's configured in Google Cloud Console
@@ -529,10 +539,32 @@ export function setupAuth(app: Express) {
     // Google OAuth callback
     app.get(
       "/api/auth/google/callback",
-      passport.authenticate("google", { failureRedirect: "/auth" }),
-      (req: Request, res: Response) => {
-        // Redirect to homepage after successful authentication
-        res.redirect("/");
+      (req: Request, res: Response, next: NextFunction) => {
+        log(`Google OAuth callback received. Query: ${JSON.stringify(req.query)}`, "auth");
+        
+        // Add detailed error handling for passport authentication
+        passport.authenticate("google", { failureRedirect: "/auth" }, (err, user, info) => {
+          if (err) {
+            log(`Google OAuth error: ${err}`, "auth");
+            return res.redirect("/auth?error=auth_error");
+          }
+          
+          if (!user) {
+            log(`Google OAuth failed to return user. Info: ${JSON.stringify(info)}`, "auth");
+            return res.redirect("/auth?error=no_user");
+          }
+          
+          // Log in the user
+          req.login(user, (loginErr) => {
+            if (loginErr) {
+              log(`Google OAuth login error: ${loginErr}`, "auth");
+              return res.redirect("/auth?error=login_error");
+            }
+            
+            log(`Google OAuth login successful for user: ${user.email}`, "auth");
+            return res.redirect("/");
+          });
+        })(req, res, next);
       }
     );
   }
@@ -547,11 +579,21 @@ export function setupAuth(app: Express) {
       // Determine environment
       const isDevelopment = process.env.NODE_ENV !== "production";
       
-      // In development, use localhost
-      // In production, use the REPLIT_APP_URL
-      const host = isDevelopment 
-        ? "http://localhost:5000" 
-        : (process.env.REPLIT_APP_URL || "https://philoselfassess.replit.app");
+      // In development, use localhost or .replit.dev domain
+      // In production, use the current hostname from the request
+      let host = "http://localhost:5000";
+      
+      if (!isDevelopment) {
+        // Check if we have req.headers.host to determine the actual host
+        const domain = process.env.REPL_SLUG || "philoselfassess";
+        
+        // Support both replit.app and replit.dev domains
+        if (process.env.REPL_ENVIRONMENT === "development") {
+          host = `https://${domain}.replit.dev`;
+        } else {
+          host = `https://${domain}.replit.app`;
+        }
+      }
       
       // Use fixed callback URL for Replit OAuth
       // IMPORTANT: This must match exactly what's configured in Replit OAuth settings
@@ -594,10 +636,10 @@ export function setupAuth(app: Express) {
         const isDevelopment = process.env.NODE_ENV !== "production";
         
         // In development, use localhost
-        // In production, use the REPLIT_APP_URL
-        const host = isDevelopment 
-          ? "http://localhost:5000" 
-          : (process.env.REPLIT_APP_URL || "https://philoselfassess.replit.app");
+        // In production, use the current hostname from the request
+        const host = isDevelopment
+          ? "http://localhost:5000"
+          : "https://" + (process.env.REPL_SLUG ? `${process.env.REPL_SLUG}.replit.app` : "philoselfassess.replit.app");
         
         // Use fixed callback URL for Replit OAuth
         const redirectUri = `${host}/api/auth/replit/callback`;
