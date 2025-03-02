@@ -544,13 +544,11 @@ export class DatabaseStorage implements IStorage {
   
   async createSession(insertSession: InsertSession): Promise<Session> {
     // Create a new session with current timestamp
-    const now = new Date();
     const sessionData = {
       session_id: insertSession.session_id,
       user_id: insertSession.user_id, 
       difficulty: insertSession.difficulty,
       categories: insertSession.categories,
-      created_at: now
     };
     
     const [session] = await db.insert(sessions).values(sessionData).returning();
