@@ -496,7 +496,11 @@ export class DatabaseStorage implements IStorage {
   }
   
   async createBucket(insertBucket: InsertPhilosophicalBucket): Promise<PhilosophicalBucket> {
-    const [bucket] = await db.insert(philosophicalBuckets).values(insertBucket).returning();
+    const [bucket] = await db.insert(philosophicalBuckets).values({
+      name: insertBucket.name,
+      description: insertBucket.description,
+      resources: insertBucket.resources
+    }).returning();
     return bucket;
   }
   
@@ -518,9 +522,13 @@ export class DatabaseStorage implements IStorage {
       
       return updatedResponse;
     } else {
-      // Create new response
+      // Create new response with current timestamp
+      const now = new Date();
       const [response] = await db.insert(userResponses)
-        .values(insertResponse)
+        .values({
+          ...insertResponse,
+          completed_at: now
+        })
         .returning();
       
       return response;
@@ -535,10 +543,17 @@ export class DatabaseStorage implements IStorage {
   }
   
   async createSession(insertSession: InsertSession): Promise<Session> {
-    const [session] = await db.insert(sessions)
-      .values(insertSession)
-      .returning();
+    // Create a new session with current timestamp
+    const now = new Date();
+    const sessionData = {
+      session_id: insertSession.session_id,
+      user_id: insertSession.user_id, 
+      difficulty: insertSession.difficulty,
+      categories: insertSession.categories,
+      created_at: now
+    };
     
+    const [session] = await db.insert(sessions).values(sessionData).returning();
     return session;
   }
   

@@ -46,7 +46,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const sessionId = nanoid(10);
       const session = await storage.createSession({
-        ...parseResult.data,
+        categories: parseResult.data.categories,
+        difficulty: parseResult.data.difficulty,
+        user_id: parseResult.data.user_id,
         session_id: sessionId
       });
       
