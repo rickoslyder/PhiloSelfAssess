@@ -95,12 +95,18 @@ export function setupAuth(app: Express) {
   // Configure Google OAuth strategy if credentials are available
   if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
     // Get the host from environment or use default localhost
-    const host = 
-      process.env.REPL_SLUG ? 
-      `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.dev` : 
-      "http://localhost:5000";
-      
+    // For Replit:
+    // When running on .replit.dev domain:
+    // https://[REPL_SLUG].[REPL_OWNER].replit.dev
+    // When running on .replit.app domain:
+    // https://[REPL_SLUG].[REPL_OWNER].replit.app
+    const host = process.env.REPLIT_APP_URL || "http://localhost:5000";
+    
+    // Use fixed callback URL for Google OAuth
+    // IMPORTANT: This must match exactly what's configured in Google Cloud Console
     const callbackURL = `${host}/api/auth/google/callback`;
+    
+    log(`Google OAuth using callback URL: ${callbackURL}`, "auth");
       
     passport.use(
       new GoogleStrategy(
@@ -526,13 +532,14 @@ export function setupAuth(app: Express) {
     
     // Initiate Replit OAuth login
     app.get("/api/auth/replit", (req: Request, res: Response) => {
-      // Get the host from environment or use default localhost
-      const host = 
-        process.env.REPL_SLUG ? 
-        `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.dev` : 
-        "http://localhost:5000";
-        
+      // Use the same host logic as Google OAuth for consistency
+      const host = process.env.REPLIT_APP_URL || "http://localhost:5000";
+      
+      // Use fixed callback URL for Replit OAuth
+      // IMPORTANT: This must match exactly what's configured in Replit OAuth settings
       const redirectUri = `${host}/api/auth/replit/callback`;
+      
+      log(`Replit OAuth using callback URL: ${redirectUri}`, "auth");
       
       // Save state in session to prevent CSRF attacks
       const state = randomBytes(16).toString("hex");
@@ -564,13 +571,13 @@ export function setupAuth(app: Express) {
         delete req.session.oauthState;
         
         // Exchange authorization code for access token
-        // Get the host from environment or use default localhost
-        const host = 
-          process.env.REPL_SLUG ? 
-          `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.dev` : 
-          "http://localhost:5000";
-          
+        // Use the same host logic as before for consistency
+        const host = process.env.REPLIT_APP_URL || "http://localhost:5000";
+        
+        // Use fixed callback URL for Replit OAuth
         const redirectUri = `${host}/api/auth/replit/callback`;
+        
+        log(`Replit OAuth callback with redirect URI: ${redirectUri}`, "auth");
         
         const tokenUrl = "https://replit.com/auth/token";
         const tokenResponse = await fetch(tokenUrl, {
