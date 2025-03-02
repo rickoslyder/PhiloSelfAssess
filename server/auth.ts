@@ -94,9 +94,13 @@ export function setupAuth(app: Express) {
   
   // Configure Google OAuth strategy if credentials are available
   if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
-    const callbackURL = process.env.NODE_ENV === "production"
-      ? "https://your-app-url.replit.app/api/auth/google/callback"
-      : "http://localhost:5000/api/auth/google/callback";
+    // Get the host from environment or use default localhost
+    const host = 
+      process.env.REPL_SLUG ? 
+      `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.dev` : 
+      "http://localhost:5000";
+      
+    const callbackURL = `${host}/api/auth/google/callback`;
       
     passport.use(
       new GoogleStrategy(
