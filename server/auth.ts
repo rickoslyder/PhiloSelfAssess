@@ -107,7 +107,7 @@ export function setupAuth(app: Express) {
     // In production, use the REPLIT_APP_URL
     const host = isDevelopment 
       ? "http://localhost:5000" 
-      : (process.env.REPLIT_APP_URL || "https://philosophical-self-assessment.replit.app");
+      : (process.env.REPLIT_APP_URL || "https://philoselfassess.replit.app");
     
     // Use fixed callback URL for Google OAuth
     // IMPORTANT: This must match exactly what's configured in Google Cloud Console
@@ -548,7 +548,7 @@ export function setupAuth(app: Express) {
       // In production, use the REPLIT_APP_URL
       const host = isDevelopment 
         ? "http://localhost:5000" 
-        : (process.env.REPLIT_APP_URL || "https://philosophical-self-assessment.replit.app");
+        : (process.env.REPLIT_APP_URL || "https://philoselfassess.replit.app");
       
       // Use fixed callback URL for Replit OAuth
       // IMPORTANT: This must match exactly what's configured in Replit OAuth settings
@@ -594,7 +594,7 @@ export function setupAuth(app: Express) {
         // In production, use the REPLIT_APP_URL
         const host = isDevelopment 
           ? "http://localhost:5000" 
-          : (process.env.REPLIT_APP_URL || "https://philosophical-self-assessment.replit.app");
+          : (process.env.REPLIT_APP_URL || "https://philoselfassess.replit.app");
         
         // Use fixed callback URL for Replit OAuth
         const redirectUri = `${host}/api/auth/replit/callback`;
