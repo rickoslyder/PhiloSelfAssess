@@ -45,6 +45,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: async (credentials: LoginData) => {
       const res = await apiRequest("POST", "/api/login", credentials);
       const data = await res.json();
+      
+      // Check if the response indicates an error
+      if (!data.success) {
+        throw new Error(data.message || "Invalid email or password");
+      }
+      
       return data.user;
     },
     onSuccess: (user: User) => {
@@ -67,6 +73,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: async (credentials: RegisterData) => {
       const res = await apiRequest("POST", "/api/register", credentials);
       const data = await res.json();
+      
+      // Check if the response indicates an error
+      if (!data.success) {
+        // Handle validation errors
+        if (data.errors) {
+          const errorMessages: string[] = [];
+          
+          // Extract validation error messages
+          Object.entries(data.errors).forEach(([field, fieldErrors]: [string, any]) => {
+            if (field === "_errors" && Array.isArray(fieldErrors) && fieldErrors.length) {
+              errorMessages.push(...fieldErrors);
+            } else if (typeof fieldErrors === "object") {
+              // Handle nested errors (e.g., password errors)
+              Object.entries(fieldErrors).forEach(([_, nestedErrors]: [string, any]) => {
+                if (nestedErrors._errors && Array.isArray(nestedErrors._errors)) {
+                  errorMessages.push(...nestedErrors._errors);
+                }
+              });
+            }
+          });
+          
+          // Create a readable error message
+          const errorMessage = errorMessages.length > 0 
+            ? errorMessages.join(" ") 
+            : data.message || "Registration failed";
+            
+          throw new Error(errorMessage);
+        }
+        
+        throw new Error(data.message || "Registration failed");
+      }
+      
       return data.user;
     },
     onSuccess: (user: User) => {
