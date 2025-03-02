@@ -38,9 +38,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new session
   app.post("/api/sessions", async (req, res) => {
     try {
+      console.log("Session creation request body:", req.body);
       const parseResult = insertSessionSchema.safeParse(req.body);
       
       if (!parseResult.success) {
+        console.error("Validation error:", parseResult.error.errors);
         return res.status(400).json({ error: "Invalid session data", details: parseResult.error });
       }
       
@@ -54,6 +56,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json({ sessionId });
     } catch (error) {
+      console.error("Error creating session:", error);
       res.status(500).json({ error: "Failed to create session" });
     }
   });
