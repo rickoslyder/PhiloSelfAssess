@@ -1,5 +1,6 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Express, Request, Response, NextFunction } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
@@ -16,6 +17,13 @@ import {
 import { log } from "./vite";
 import pgSession from "connect-pg-simple";
 import { pool } from "./db";
+
+// Extend express-session with oauthState property
+declare module 'express-session' {
+  interface SessionData {
+    oauthState?: string;
+  }
+}
 
 // Extend Express.User interface to work with our User type
 declare global {
@@ -38,6 +46,19 @@ export async function comparePasswords(supplied: string, stored: string): Promis
   const hashedBuf = Buffer.from(hashed, "hex");
   const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
   return timingSafeEqual(hashedBuf, suppliedBuf);
+}
+
+// Generate a valid username from a display name or email
+function generateUsername(input: string): string {
+  // Remove the email domain if input is an email
+  const username = input.includes('@') ? input.split('@')[0] : input;
+  
+  // Remove special characters and replace spaces with underscores
+  return username
+    .toLowerCase()
+    .replace(/[^\w\s]/g, '')
+    .replace(/\s+/g, '_')
+    .substring(0, 20); // Limit length to 20 characters
 }
 
 // Set up passport authentication
@@ -71,6 +92,84 @@ export function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
   
+  // Configure Google OAuth strategy if credentials are available
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    const callbackURL = process.env.NODE_ENV === "production"
+      ? "https://your-app-url.replit.app/api/auth/google/callback"
+      : "http://localhost:5000/api/auth/google/callback";
+      
+    passport.use(
+      new GoogleStrategy(
+        {
+          clientID: process.env.GOOGLE_CLIENT_ID,
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+          callbackURL,
+          scope: ["profile", "email"],
+        },
+        async (accessToken, refreshToken, profile, done) => {
+          try {
+            const email = profile.emails?.[0]?.value;
+            
+            if (!email) {
+              log("Google login failed: No email provided in profile", "auth");
+              return done(null, false, { message: "No email provided by Google" });
+            }
+            
+            // Check if user exists
+            let user = await storage.getUserByEmail(email);
+            
+            if (!user) {
+              // Create new user from Google profile
+              const username = generateUsername(profile.displayName || email);
+              
+              // Check if generated username is taken
+              const existingUsername = await storage.getUserByUsername(username);
+              const finalUsername = existingUsername 
+                ? `${username}${Math.floor(Math.random() * 1000)}`
+                : username;
+              
+              // Create random password for OAuth users
+              const randomPassword = randomBytes(16).toString("hex");
+              const hashedPassword = await hashPassword(randomPassword);
+              
+              // Create user
+              user = await storage.createUser({
+                username: finalUsername,
+                email,
+                password_hash: hashedPassword,
+              });
+              
+              // Create profile
+              await storage.createUserProfile({
+                user_id: user.id,
+                display_name: profile.displayName || finalUsername,
+                bio: null,
+                avatar_url: profile.photos?.[0]?.value || null,
+                philosophical_interests: []
+              });
+              
+              log(`New user created from Google login: ${email}`, "auth");
+            }
+            
+            // Update last login time
+            const updatedUser = await storage.updateUserLastLogin(user.id);
+            log(`User ${email} logged in via Google successfully`, "auth");
+            return done(null, updatedUser);
+          } catch (error) {
+            log(`Google login error: ${error}`, "auth");
+            return done(error);
+          }
+        }
+      )
+    );
+  } else {
+    log("Google OAuth credentials not found, Google login will not be available", "auth");
+  }
+  
+  // Configure Replit OAuth strategy with custom implementation
+  // Since there's no official passport-replit package, we'll use our own implementation
+  // for the Replit login button and handle the OAuth flow in separate routes
+
   // Configure local strategy
   passport.use(
     new LocalStrategy(
@@ -397,6 +496,171 @@ export function setupAuth(app: Express) {
       });
     }
   });
+  
+  // Google OAuth routes
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    // Initiate Google OAuth login
+    app.get(
+      "/api/auth/google",
+      passport.authenticate("google", { scope: ["profile", "email"] })
+    );
+    
+    // Google OAuth callback
+    app.get(
+      "/api/auth/google/callback",
+      passport.authenticate("google", { failureRedirect: "/auth" }),
+      (req: Request, res: Response) => {
+        // Redirect to homepage after successful authentication
+        res.redirect("/");
+      }
+    );
+  }
+  
+  // Replit OAuth implementation
+  if (process.env.REPLIT_CLIENT_ID && process.env.REPLIT_CLIENT_SECRET) {
+    // Replit does not have an official passport strategy, so we implement it manually
+    
+    // Initiate Replit OAuth login
+    app.get("/api/auth/replit", (req: Request, res: Response) => {
+      const redirectUri = process.env.NODE_ENV === "production"
+        ? "https://your-app-url.replit.app/api/auth/replit/callback"
+        : "http://localhost:5000/api/auth/replit/callback";
+      
+      // Save state in session to prevent CSRF attacks
+      const state = randomBytes(16).toString("hex");
+      req.session.oauthState = state;
+      
+      // Redirect to Replit's authorization endpoint
+      const authUrl = new URL("https://replit.com/auth/authorize");
+      authUrl.searchParams.append("client_id", process.env.REPLIT_CLIENT_ID);
+      authUrl.searchParams.append("redirect_uri", redirectUri);
+      authUrl.searchParams.append("scope", "profile:read");
+      authUrl.searchParams.append("response_type", "code");
+      authUrl.searchParams.append("state", state);
+      
+      res.redirect(authUrl.toString());
+    });
+    
+    // Replit OAuth callback
+    app.get("/api/auth/replit/callback", async (req: Request, res: Response) => {
+      try {
+        const { code, state } = req.query;
+        
+        // Verify state to prevent CSRF attacks
+        if (!state || state !== req.session.oauthState) {
+          log("Replit OAuth callback: Invalid state", "auth");
+          return res.redirect("/auth?error=invalid_state");
+        }
+        
+        // Delete state from session
+        delete req.session.oauthState;
+        
+        // Exchange authorization code for access token
+        const redirectUri = process.env.NODE_ENV === "production"
+          ? "https://your-app-url.replit.app/api/auth/replit/callback"
+          : "http://localhost:5000/api/auth/replit/callback";
+        
+        const tokenUrl = "https://replit.com/auth/token";
+        const tokenResponse = await fetch(tokenUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            client_id: process.env.REPLIT_CLIENT_ID!,
+            client_secret: process.env.REPLIT_CLIENT_SECRET!,
+            grant_type: "authorization_code",
+            code: code as string,
+            redirect_uri: redirectUri,
+          }),
+        });
+        
+        if (!tokenResponse.ok) {
+          log(`Replit OAuth token error: ${await tokenResponse.text()}`, "auth");
+          return res.redirect("/auth?error=token_exchange_failed");
+        }
+        
+        const tokenData = await tokenResponse.json();
+        const accessToken = tokenData.access_token;
+        
+        // Fetch user info
+        const userResponse = await fetch("https://replit.com/api/v1/user/info", {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        });
+        
+        if (!userResponse.ok) {
+          log(`Replit API error: ${await userResponse.text()}`, "auth");
+          return res.redirect("/auth?error=api_fetch_failed");
+        }
+        
+        const userData = await userResponse.json();
+        const username = userData.username;
+        const email = userData.email;
+        
+        if (!email) {
+          log("Replit login failed: No email provided", "auth");
+          return res.redirect("/auth?error=no_email");
+        }
+        
+        // Check if user exists
+        let user = await storage.getUserByEmail(email);
+        
+        if (!user) {
+          // Create new user from Replit profile
+          const appUsername = generateUsername(username || email);
+          
+          // Check if generated username is taken
+          const existingUsername = await storage.getUserByUsername(appUsername);
+          const finalUsername = existingUsername 
+            ? `${appUsername}${Math.floor(Math.random() * 1000)}`
+            : appUsername;
+          
+          // Create random password for OAuth users
+          const randomPassword = randomBytes(16).toString("hex");
+          const hashedPassword = await hashPassword(randomPassword);
+          
+          // Create user
+          user = await storage.createUser({
+            username: finalUsername,
+            email,
+            password_hash: hashedPassword,
+          });
+          
+          // Create profile
+          await storage.createUserProfile({
+            user_id: user.id,
+            display_name: username || finalUsername,
+            bio: null,
+            avatar_url: userData.profile?.avatar || null,
+            philosophical_interests: []
+          });
+          
+          log(`New user created from Replit login: ${email}`, "auth");
+        }
+        
+        // Update last login time
+        const updatedUser = await storage.updateUserLastLogin(user.id);
+        
+        // Login the user
+        req.login(updatedUser, (err) => {
+          if (err) {
+            log(`Replit OAuth login error: ${err}`, "auth");
+            return res.redirect("/auth?error=login_failed");
+          }
+          
+          log(`User ${email} logged in via Replit successfully`, "auth");
+          res.redirect("/");
+        });
+      } catch (error) {
+        log(`Replit OAuth error: ${error}`, "auth");
+        res.redirect("/auth?error=oauth_error");
+      }
+    });
+  } else {
+    log("Replit OAuth credentials not found, Replit login will not be available", "auth");
+  }
 }
 
 // Authentication middleware
