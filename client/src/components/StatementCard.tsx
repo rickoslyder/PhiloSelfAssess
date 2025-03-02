@@ -95,7 +95,7 @@ export default function StatementCard({ statement, response, onChange }: Stateme
         </div>
         <div className="flex flex-col sm:flex-row justify-between items-center bg-neutral-50 p-4 rounded-lg">
           <div className="text-sm text-neutral-500 mb-2 sm:mb-0">Your answer:</div>
-          <div className="flex space-x-1 sm:space-x-2">
+          <div className="flex flex-wrap gap-2 justify-center sm:justify-end">
             {likertOptions.map((option) => (
               <label key={option.value} className="relative cursor-pointer group">
                 <input
@@ -106,9 +106,9 @@ export default function StatementCard({ statement, response, onChange }: Stateme
                   onChange={() => onChange(option.value)}
                   className="sr-only peer"
                 />
-                <div className="w-16 sm:w-20 p-2 text-center rounded-md peer-checked:bg-primary peer-checked:text-white bg-white border border-neutral-200 group-hover:border-primary-light transition-colors">
+                <div className="w-18 sm:w-20 p-2 text-center rounded-md peer-checked:bg-primary peer-checked:text-white bg-white border border-neutral-200 group-hover:border-primary-light transition-colors">
                   <div className="text-2xl sm:text-3xl mb-1">{option.emoji}</div>
-                  <div className="text-xs font-medium whitespace-nowrap">{option.label}</div>
+                  <div className="text-xs font-medium break-words h-8 flex items-center justify-center">{option.label}</div>
                 </div>
               </label>
             ))}
