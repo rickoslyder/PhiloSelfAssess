@@ -62,9 +62,6 @@ export interface IStorage {
 
   // Sample data initialization
   seedSampleData(): Promise<void>;
-  
-  // Auth session store for Express session
-  sessionStore: any;
 }
 
 // In-memory storage implementation
@@ -84,9 +81,6 @@ export class MemStorage implements IStorage {
   private responseIdCounter: number;
   private sessionIdCounter: number;
   
-  // Auth session store
-  sessionStore: any;
-
   constructor() {
     // Initialize storage
     this.users = new Map();
@@ -103,12 +97,6 @@ export class MemStorage implements IStorage {
     this.bucketIdCounter = 1;
     this.responseIdCounter = 1;
     this.sessionIdCounter = 1;
-    
-    // Create a memory store for session
-    const MemoryStore = require('memorystore')(require('express-session'));
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000 // prune expired entries every 24h
-    });
   }
 
   // User auth methods
@@ -574,6 +562,11 @@ export class MemStorage implements IStorage {
 
 // Database storage implementation
 export class DatabaseStorage implements IStorage {
+  constructor() {
+    // No session store needed here anymore as it's created directly in auth.ts
+  }
+
+  // User auth methods
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
@@ -584,9 +577,77 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
   
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+  
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
     return user;
+  }
+  
+  async updateUserLastLogin(id: number): Promise<User> {
+    const now = new Date();
+    const [user] = await db.update(users)
+      .set({ last_login: now })
+      .where(eq(users.id, id))
+      .returning();
+      
+    if (!user) {
+      throw new Error(`User with ID ${id} not found`);
+    }
+    
+    return user;
+  }
+  
+  async getUserWithProfile(id: number): Promise<{user: User, profile?: UserProfile} | undefined> {
+    const user = await this.getUser(id);
+    if (!user) return undefined;
+    
+    const profile = await this.getUserProfile(id);
+    return { user, profile };
+  }
+  
+  // User profile methods
+  async getUserProfile(userId: number): Promise<UserProfile | undefined> {
+    const [profile] = await db.select()
+      .from(userProfiles)
+      .where(eq(userProfiles.user_id, userId));
+      
+    return profile;
+  }
+  
+  async createUserProfile(profile: InsertUserProfile): Promise<UserProfile> {
+    const [userProfile] = await db.insert(userProfiles)
+      .values(profile)
+      .returning();
+      
+    return userProfile;
+  }
+  
+  async updateUserProfile(userId: number, profile: Partial<InsertUserProfile>): Promise<UserProfile> {
+    const existingProfile = await this.getUserProfile(userId);
+    
+    if (existingProfile) {
+      const [updatedProfile] = await db.update(userProfiles)
+        .set({ 
+          ...profile,
+          updated_at: new Date() 
+        })
+        .where(eq(userProfiles.user_id, userId))
+        .returning();
+        
+      return updatedProfile;
+    } else {
+      return this.createUserProfile({
+        user_id: userId,
+        display_name: profile.display_name || null,
+        bio: profile.bio || null,
+        avatar_url: profile.avatar_url || null,
+        philosophical_interests: profile.philosophical_interests || []
+      });
+    }
   }
   
   async getStatements(difficulty = 'beginner', categories: string[] = []): Promise<Statement[]> {
@@ -677,6 +738,13 @@ export class DatabaseStorage implements IStorage {
     return results;
   }
   
+  async getResponsesByUserId(userId: number): Promise<UserResponse[]> {
+    const results = await db.select()
+      .from(userResponses)
+      .where(eq(userResponses.user_id, userId));
+    return results;
+  }
+  
   async createSession(insertSession: InsertSession): Promise<Session> {
     // Create a new session with current timestamp
     const sessionData = {
@@ -696,6 +764,27 @@ export class DatabaseStorage implements IStorage {
       .where(eq(sessions.session_id, sessionId));
     
     return session;
+  }
+  
+  async getUserSessions(userId: number): Promise<Session[]> {
+    const results = await db.select()
+      .from(sessions)
+      .where(eq(sessions.user_id, userId))
+      .orderBy(sessions.created_at, 'desc');
+    return results;
+  }
+  
+  async linkSessionToUser(sessionId: string, userId: number): Promise<Session> {
+    const [updatedSession] = await db.update(sessions)
+      .set({ user_id: userId })
+      .where(eq(sessions.session_id, sessionId))
+      .returning();
+    
+    if (!updatedSession) {
+      throw new Error(`Session with ID ${sessionId} not found`);
+    }
+    
+    return updatedSession;
   }
   
   async updateSessionResults(

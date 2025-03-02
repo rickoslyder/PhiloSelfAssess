@@ -8,8 +8,11 @@ import {
   updateSessionResultsSchema 
 } from "@shared/schema";
 import { nanoid } from "nanoid";
+import { setupAuth, isAuthenticated } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up authentication
+  setupAuth(app);
   // Seed database with sample data (for development)
   app.post("/api/seed", async (req, res) => {
     try {
