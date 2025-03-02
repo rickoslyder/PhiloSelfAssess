@@ -12,6 +12,19 @@ import { useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
+// Helper function for OAuth provider authentication
+const initiateOAuth = (provider: 'google' | 'replit') => {
+  // Add timestamp to track auth flow
+  const clientTs = Date.now();
+  const authUrl = `/api/auth/${provider}?clientTs=${clientTs}`;
+  
+  // Log OAuth initiation for debugging
+  console.log(`Starting ${provider} OAuth flow:`, authUrl);
+  
+  // Redirect to auth endpoint
+  window.location.href = authUrl;
+};
+
 const loginSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address" }),
   password: z.string().min(1, { message: "Password is required" }),
