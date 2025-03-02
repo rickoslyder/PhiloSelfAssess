@@ -68,9 +68,23 @@ export function setupAuth(app: Express) {
   
   // Create a PostgreSQL session store
   const PostgresStore = pgSession(session);
+  log(`Setting up PostgresStore for session management`, "auth");
+  
+  // Create session store instance
   const sessionStore = new PostgresStore({
     pool,
     createTableIfMissing: true
+  });
+  
+  log(`PostgresStore initialized successfully`, "auth");
+  
+  // Test the session store connection
+  sessionStore.get("test-session", (err, session) => {
+    if (err) {
+      log(`Session store test failed: ${err}`, "auth");
+    } else {
+      log(`Session store test successful. Results: ${session ? "Session found" : "No session found (expected)"}`, "auth");
+    }
   });
   
   // Determine if we're in production
@@ -548,6 +562,9 @@ export function setupAuth(app: Express) {
         log(`Google OAuth callback received. Query: ${JSON.stringify(req.query)}`, "auth");
         log(`Cookies received: ${JSON.stringify(req.headers.cookie)}`, "auth");
         log(`Session info: ${req.session.id}`, "auth");
+        log(`Full session data: ${JSON.stringify(req.session)}`, "auth");
+        log(`Request headers: ${JSON.stringify(req.headers)}`, "auth");
+        log(`Hostname: ${req.hostname}, Original URL: ${req.originalUrl}`, "auth");
         
         // Add detailed error handling for passport authentication
         passport.authenticate("google", { failureRedirect: "/auth" }, (err, user, info) => {
