@@ -130,9 +130,9 @@ export function setupAuth(app: Express) {
     log(`REPL_SLUG: ${process.env.REPL_SLUG || "not available"}`, "auth");
     log(`REPL_OWNER: ${process.env.REPL_OWNER || "not available"}`, "auth");
     
-    // Generate the callback URL using the standard Replit URL structure
+    // Use the REPL_ID to generate the correct callback URL
     // Note: Make sure this EXACT URL is registered in Google Cloud Console
-    const callbackURL = "https://workspace.replit.app/api/auth/google/callback";
+    const callbackURL = "https://00dc0dca-fe77-4ca6-928a-f6cab0d98927-00-3gz9rl3dbwf2q.riker.replit.dev/api/auth/google/callback";
     
     log(`Google OAuth using callback URL: ${callbackURL}`, "auth");
       
@@ -594,7 +594,7 @@ export function setupAuth(app: Express) {
       
       // Use the same hardcoded approach as with Google OAuth for consistency
       // IMPORTANT: This must match exactly what's configured in Replit OAuth settings
-      const redirectUri = "https://workspace.replit.app/api/auth/replit/callback";
+      const redirectUri = "https://00dc0dca-fe77-4ca6-928a-f6cab0d98927-00-3gz9rl3dbwf2q.riker.replit.dev/api/auth/replit/callback";
       
       log(`Replit OAuth using callback URL: ${redirectUri}`, "auth");
       
@@ -633,7 +633,7 @@ export function setupAuth(app: Express) {
         
         // Exchange authorization code for access token
         // Use the same hardcoded callback URL for consistency
-        const redirectUri = "https://workspace.replit.app/api/auth/replit/callback";
+        const redirectUri = "https://00dc0dca-fe77-4ca6-928a-f6cab0d98927-00-3gz9rl3dbwf2q.riker.replit.dev/api/auth/replit/callback";
         
         log(`Replit OAuth callback with redirect URI: ${redirectUri}`, "auth");
         
