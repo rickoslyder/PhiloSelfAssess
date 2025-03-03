@@ -14,26 +14,14 @@ import { useToast } from "@/hooks/use-toast";
 
 // Helper function for OAuth provider authentication
 const initiateOAuth = (provider: 'google' | 'replit') => {
-  // Enhanced tracking with both timestamp and random request ID
-  const clientTs = Date.now();
-  const requestId = Math.random().toString(36).substring(2, 15);
-  
-  // Create cookie for client-side tracking (30 minute expiry)
-  document.cookie = `auth_flow_track=${provider}_${clientTs}_${requestId};path=/;max-age=1800;SameSite=Lax`;
-  
-  // Build auth URL with tracking parameters
-  const authUrl = `/api/auth/${provider}?clientTs=${clientTs}&requestId=${requestId}`;
-  
   // Comprehensive logging for better debugging
-  console.log(`Starting ${provider} OAuth flow at ${new Date().toISOString()}:`, {
-    provider,
-    clientTs,
-    requestId,
-    url: authUrl,
-    userAgent: navigator.userAgent,
-    referrer: document.referrer,
-    cookiesEnabled: navigator.cookieEnabled
-  });
+  console.log(`Starting ${provider} OAuth flow at ${new Date().toISOString()}`);
+  
+  // Use a simpler, more reliable approach - just redirect to the auth endpoint
+  // No query parameters to avoid URL encoding issues with the OAuth redirect flow
+  const authUrl = `/api/auth/${provider}`;
+  
+  console.log(`Redirecting to ${authUrl}`);
   
   // Redirect to auth endpoint
   window.location.href = authUrl;

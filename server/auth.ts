@@ -121,30 +121,18 @@ export function setupAuth(app: Express) {
   
   // Configure Google OAuth strategy if credentials are available
   if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
-    // Get the host from environment or use default localhost
-    // Determine environment
-    const isDevelopment = process.env.NODE_ENV !== "production";
+    // IMPORTANT: This Google OAuth callback URL must exactly match what's configured in Google Cloud Console
+    // We're simplifying by using a hardcoded URL based on the REPL_ID
+    // This ensures consistency between our code and the Google OAuth settings
     
-    // In development, use localhost or .replit.dev domain
-    // In production, use the current hostname from the request
-    let host = "http://localhost:5000";
+    // For testing, let's log available environment variables
+    log(`REPL_ID: ${process.env.REPL_ID || "not available"}`, "auth");
+    log(`REPL_SLUG: ${process.env.REPL_SLUG || "not available"}`, "auth");
+    log(`REPL_OWNER: ${process.env.REPL_OWNER || "not available"}`, "auth");
     
-    if (!isDevelopment) {
-      // Check if we have req.headers.host to determine the actual host
-      const domain = process.env.REPL_SLUG || "philoselfassess";
-      
-      // Support both replit.app and replit.dev domains
-      if (process.env.REPL_ENVIRONMENT === "development") {
-        host = `https://${domain}.replit.dev`;
-      } else {
-        host = `https://${domain}.replit.app`;
-      }
-    }
-    
-    // Use fixed callback URL for Google OAuth
-    // IMPORTANT: This must match exactly what's configured in Google Cloud Console
-    // In production, this must be the exact URL registered in Google Cloud Console
-    const callbackURL = `${host}/api/auth/google/callback`;
+    // Generate the callback URL using the standard Replit URL structure
+    // Note: Make sure this EXACT URL is registered in Google Cloud Console
+    const callbackURL = "https://workspace.replit.app/api/auth/google/callback";
     
     log(`Google OAuth using callback URL: ${callbackURL}`, "auth");
       
@@ -552,7 +540,12 @@ export function setupAuth(app: Express) {
     // Initiate Google OAuth login
     app.get(
       "/api/auth/google",
-      passport.authenticate("google", { scope: ["profile", "email"] })
+      (req: Request, res: Response, next: NextFunction) => {
+        log(`Starting Google OAuth flow from ${req.headers.referer || 'unknown'} with host ${req.headers.host}`, "auth");
+        passport.authenticate("google", { 
+          scope: ["profile", "email"]
+        })(req, res, next);
+      }
     );
     
     // Google OAuth callback
@@ -560,14 +553,11 @@ export function setupAuth(app: Express) {
       "/api/auth/google/callback",
       (req: Request, res: Response, next: NextFunction) => {
         log(`Google OAuth callback received. Query: ${JSON.stringify(req.query)}`, "auth");
-        log(`Cookies received: ${JSON.stringify(req.headers.cookie)}`, "auth");
         log(`Session info: ${req.session.id}`, "auth");
-        log(`Full session data: ${JSON.stringify(req.session)}`, "auth");
-        log(`Request headers: ${JSON.stringify(req.headers)}`, "auth");
-        log(`Hostname: ${req.hostname}, Original URL: ${req.originalUrl}`, "auth");
+        log(`Request headers: Host=${req.headers.host}, Origin=${req.headers.origin}`, "auth");
         
         // Add detailed error handling for passport authentication
-        passport.authenticate("google", { failureRedirect: "/auth" }, (err, user, info) => {
+        passport.authenticate("google", { failureRedirect: "/auth?error=oauth_error" }, (err, user, info) => {
           if (err) {
             log(`Google OAuth error: ${err}`, "auth");
             return res.redirect("/auth?error=auth_error");
@@ -586,16 +576,6 @@ export function setupAuth(app: Express) {
             }
             
             log(`Google OAuth login successful for user: ${user.email}`, "auth");
-            // This header helps debug possible cookie issues
-            res.setHeader('X-Auth-Callback-Success', 'true');
-            
-            // Set a specific cookie for testing cookie functionality
-            res.cookie('auth_test', 'success', { 
-              maxAge: 60000, // 1 minute
-              httpOnly: true,
-              secure: isProduction,
-              sameSite: isProduction ? 'none' : 'lax'
-            } as CookieOptions);
             
             return res.redirect("/");
           });
@@ -610,29 +590,11 @@ export function setupAuth(app: Express) {
     
     // Initiate Replit OAuth login
     app.get("/api/auth/replit", (req: Request, res: Response) => {
-      // Use the same host logic as Google OAuth for consistency
-      // Determine environment
-      const isDevelopment = process.env.NODE_ENV !== "production";
+      log(`Starting Replit OAuth flow from ${req.headers.referer || 'unknown'} with host ${req.headers.host}`, "auth");
       
-      // In development, use localhost or .replit.dev domain
-      // In production, use the current hostname from the request
-      let host = "http://localhost:5000";
-      
-      if (!isDevelopment) {
-        // Check if we have req.headers.host to determine the actual host
-        const domain = process.env.REPL_SLUG || "philoselfassess";
-        
-        // Support both replit.app and replit.dev domains
-        if (process.env.REPL_ENVIRONMENT === "development") {
-          host = `https://${domain}.replit.dev`;
-        } else {
-          host = `https://${domain}.replit.app`;
-        }
-      }
-      
-      // Use fixed callback URL for Replit OAuth
+      // Use the same hardcoded approach as with Google OAuth for consistency
       // IMPORTANT: This must match exactly what's configured in Replit OAuth settings
-      const redirectUri = `${host}/api/auth/replit/callback`;
+      const redirectUri = "https://workspace.replit.app/api/auth/replit/callback";
       
       log(`Replit OAuth using callback URL: ${redirectUri}`, "auth");
       
@@ -670,28 +632,8 @@ export function setupAuth(app: Express) {
         delete req.session.oauthState;
         
         // Exchange authorization code for access token
-        // Use the same host logic as before for consistency
-        // Determine environment
-        const isDevelopment = process.env.NODE_ENV !== "production";
-        
-        // In development, use localhost or .replit.dev domain
-        // In production, use the current hostname from the request
-        let host = "http://localhost:5000";
-        
-        if (!isDevelopment) {
-          // Check if we have req.headers.host to determine the actual host
-          const domain = process.env.REPL_SLUG || "philoselfassess";
-          
-          // Support both replit.app and replit.dev domains
-          if (process.env.REPL_ENVIRONMENT === "development") {
-            host = `https://${domain}.replit.dev`;
-          } else {
-            host = `https://${domain}.replit.app`;
-          }
-        }
-        
-        // Use fixed callback URL for Replit OAuth
-        const redirectUri = `${host}/api/auth/replit/callback`;
+        // Use the same hardcoded callback URL for consistency
+        const redirectUri = "https://workspace.replit.app/api/auth/replit/callback";
         
         log(`Replit OAuth callback with redirect URI: ${redirectUri}`, "auth");
         
