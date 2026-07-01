@@ -45,11 +45,17 @@ for row in rows:
         dropped += 1; continue
     resp.append({"id": row.get("id"), "style": row.get("style","?"), "ans": ans})
 N = len(resp)
+# Reliability/independence are computed on ATTENTIVE responders only; the style controls
+# (careless/acquiescent/etc.) are kept out of alpha/item-total and used only for the
+# acquiescence check below. Falls back to all respondents if no style labels are present.
+resp_rel = [r for r in resp if r["style"] == "considered"] or resp
+N_rel = len(resp_rel)
 
 L = []
 L.append(f"# Item-pilot analysis\n")
-L.append(f"Respondents: **{N}** usable ({dropped} dropped for incompleteness). "
-         f"Items: {len(meta)} across {len(subs)} sub-scores.\n")
+L.append(f"Reliability & independence computed on **{N_rel}** attentive (style=considered) respondents; "
+         f"acquiescence check uses all **{N}**. Items: {len(meta)} across {len(subs)} sub-scores. "
+         f"({dropped} dropped for incompleteness.)\n")
 L.append("> Thresholds: corrected item-total r < 0.30 = weak; < 0 = likely mis-keyed. "
          "alpha target ≥ 0.70. Item variance < 0.40 = low discrimination.\n")
 
@@ -59,7 +65,7 @@ sub_scores_per_resp = {s: [] for s in subs}  # mean-oriented per respondent, for
 L.append("\n## Per sub-score\n")
 for s, ids in subs.items():
     # oriented responses present for all these items
-    present = [r for r in resp if all(i in r["ans"] for i in ids)]
+    present = [r for r in resp_rel if all(i in r["ans"] for i in ids)]
     n = len(present)
     oriented = {i: [orient(r["ans"][i], by_id[i]["d"]) for r in present] for i in ids}
     k = len(ids)
