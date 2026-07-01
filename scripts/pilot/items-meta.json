@@ -1,0 +1,653 @@
+[
+{
+"id": "rea1",
+"sub": "Reason",
+"d": 1,
+"rev": false,
+"text": "Careful thinking on its own can establish certain truths before anyone looks at the world."
+},
+{
+"id": "rea2",
+"sub": "Reason",
+"d": 1,
+"rev": false,
+"text": "Some things can be known for sure just by working through the logic of them."
+},
+{
+"id": "rea3",
+"sub": "Reason",
+"d": 1,
+"rev": false,
+"text": "A mathematical proof can settle a question without any test in the physical world."
+},
+{
+"id": "rea4",
+"sub": "Reason",
+"d": 1,
+"rev": false,
+"text": "A person can reach some true conclusions purely by reasoning, without checking anything in the world."
+},
+{
+"id": "rea5",
+"sub": "Reason",
+"d": -1,
+"rev": true,
+"text": "Even a carefully worked-out line of reasoning can turn out to be mistaken."
+},
+{
+"id": "rea6",
+"sub": "Reason",
+"d": -1,
+"rev": true,
+"text": "How convincing an argument feels is a weak guide to whether its conclusion is actually true."
+},
+{
+"id": "exp1",
+"sub": "Experience",
+"d": 1,
+"rev": false,
+"text": "A belief about the world should be checked against what we can observe before we accept it."
+},
+{
+"id": "exp2",
+"sub": "Experience",
+"d": 1,
+"rev": false,
+"text": "A claim about the world deserves belief only once there is evidence for it."
+},
+{
+"id": "exp3",
+"sub": "Experience",
+"d": 1,
+"rev": false,
+"text": "Careful measurement and experiment are how we find out what the world is really like."
+},
+{
+"id": "exp4",
+"sub": "Experience",
+"d": 1,
+"rev": false,
+"text": "When an idea clashes with what we see, the idea is the thing that has to give way."
+},
+{
+"id": "exp5",
+"sub": "Experience",
+"d": -1,
+"rev": true,
+"text": "Firsthand observation often misleads us more than it informs us."
+},
+{
+"id": "exp6",
+"sub": "Experience",
+"d": -1,
+"rev": true,
+"text": "The evidence of our senses is too shaky to build reliable knowledge on."
+},
+{
+"id": "tmeta1",
+"sub": "Transcendence-Metaphysical",
+"d": 1,
+"rev": false,
+"text": "There is a reality that exists beyond the physical world."
+},
+{
+"id": "tmeta2",
+"sub": "Transcendence-Metaphysical",
+"d": 1,
+"rev": false,
+"text": "Some part of what is real lies outside space, time, and matter."
+},
+{
+"id": "tmeta3",
+"sub": "Transcendence-Metaphysical",
+"d": 1,
+"rev": false,
+"text": "The human mind is more than just the physical workings of the brain."
+},
+{
+"id": "tmeta4",
+"sub": "Transcendence-Metaphysical",
+"d": -1,
+"rev": true,
+"text": "Everything that exists is ultimately made of physical matter and energy."
+},
+{
+"id": "tmeta5",
+"sub": "Transcendence-Metaphysical",
+"d": -1,
+"rev": true,
+"text": "The physical universe is all that there is."
+},
+{
+"id": "tmeta6",
+"sub": "Transcendence-Metaphysical",
+"d": -1,
+"rev": true,
+"text": "Every real thing is a physical thing."
+},
+{
+"id": "tepi1",
+"sub": "Transcendence-Epistemic",
+"d": 1,
+"rev": false,
+"text": "Deep inner experiences, such as those in meditation, can reveal genuine truths."
+},
+{
+"id": "tepi2",
+"sub": "Transcendence-Epistemic",
+"d": 1,
+"rev": false,
+"text": "A contemplative state can give a person real insight into the nature of things."
+},
+{
+"id": "tepi3",
+"sub": "Transcendence-Epistemic",
+"d": 1,
+"rev": false,
+"text": "A sudden moment of realization during contemplation can be a genuine form of knowledge on its own."
+},
+{
+"id": "tepi4",
+"sub": "Transcendence-Epistemic",
+"d": -1,
+"rev": true,
+"text": "Careful observation and reasoning are the only trustworthy ways to learn what is true."
+},
+{
+"id": "tepi5",
+"sub": "Transcendence-Epistemic",
+"d": -1,
+"rev": true,
+"text": "What someone learns through inner experience should be trusted only after ordinary evidence confirms it."
+},
+{
+"id": "tepi6",
+"sub": "Transcendence-Epistemic",
+"d": -1,
+"rev": true,
+"text": "Ordinary evidence is the only reliable source of knowledge about the world."
+},
+{
+"id": "con1",
+"sub": "Consequences",
+"d": 1,
+"rev": false,
+"text": "An action is right when it leads to good results for the people affected."
+},
+{
+"id": "con2",
+"sub": "Consequences",
+"d": 1,
+"rev": false,
+"text": "When I judge whether something was the right thing to do, I look mainly at how it turned out."
+},
+{
+"id": "con3",
+"sub": "Consequences",
+"d": 1,
+"rev": false,
+"text": "Reducing the amount of harm an action causes is what makes it a better action."
+},
+{
+"id": "con4",
+"sub": "Consequences",
+"d": 1,
+"rev": false,
+"text": "A choice that produces more overall benefit is a more right choice."
+},
+{
+"id": "con5",
+"sub": "Consequences",
+"d": -1,
+"rev": true,
+"text": "How an action turns out is beside the point when deciding whether it was right."
+},
+{
+"id": "con6",
+"sub": "Consequences",
+"d": -1,
+"rev": true,
+"text": "The rightness of an act is settled entirely before any of its effects appear."
+},
+{
+"id": "dut1",
+"sub": "Duty",
+"d": 1,
+"rev": false,
+"text": "Certain moral rules should be followed simply because they are the rules."
+},
+{
+"id": "dut2",
+"sub": "Duty",
+"d": 1,
+"rev": false,
+"text": "Keeping a promise is required just because you gave your word."
+},
+{
+"id": "dut3",
+"sub": "Duty",
+"d": 1,
+"rev": false,
+"text": "Some things are simply our duty, and that settles whether we should do them."
+},
+{
+"id": "dut4",
+"sub": "Duty",
+"d": 1,
+"rev": false,
+"text": "There are moral obligations that hold no matter the situation you are in."
+},
+{
+"id": "dut5",
+"sub": "Duty",
+"d": -1,
+"rev": true,
+"text": "Moral rules are just flexible guidelines that each person can set aside as they see fit."
+},
+{
+"id": "dut6",
+"sub": "Duty",
+"d": -1,
+"rev": true,
+"text": "A promise carries no real obligation to keep it."
+},
+{
+"id": "cha1",
+"sub": "Character",
+"d": 1,
+"rev": false,
+"text": "Being a good person is fundamentally about having virtues like honesty and courage."
+},
+{
+"id": "cha2",
+"sub": "Character",
+"d": 1,
+"rev": false,
+"text": "What matters most in ethics is developing a good and admirable character."
+},
+{
+"id": "cha3",
+"sub": "Character",
+"d": 1,
+"rev": false,
+"text": "A person's steady traits, like kindness and integrity, are the heart of morality."
+},
+{
+"id": "cha4",
+"sub": "Character",
+"d": 1,
+"rev": false,
+"text": "Becoming the kind of person who acts well is the main goal of the moral life."
+},
+{
+"id": "cha5",
+"sub": "Character",
+"d": -1,
+"rev": true,
+"text": "A person's character is unrelated to whether they are living morally."
+},
+{
+"id": "cha6",
+"sub": "Character",
+"d": -1,
+"rev": true,
+"text": "Virtues like honesty and generosity are just personal style, with no moral importance."
+},
+{
+"id": "obj1",
+"sub": "Moral Objectivity",
+"d": 1,
+"rev": false,
+"text": "Some actions are wrong for everyone, no matter what a culture happens to believe about them."
+},
+{
+"id": "obj2",
+"sub": "Moral Objectivity",
+"d": 1,
+"rev": false,
+"text": "There are moral facts that stay true even if no one accepts them."
+},
+{
+"id": "obj3",
+"sub": "Moral Objectivity",
+"d": 1,
+"rev": false,
+"text": "A statement like 'stealing is wrong' is the kind of thing that can be true or false, rather than just a report of how someone feels."
+},
+{
+"id": "obj4",
+"sub": "Moral Objectivity",
+"d": -1,
+"rev": true,
+"text": "Whether an act is right or wrong ultimately comes down to the standards held by the person judging it."
+},
+{
+"id": "obj5",
+"sub": "Moral Objectivity",
+"d": 1,
+"rev": false,
+"text": "A moral claim can be true or false in the same way a claim about the physical world can be true or false."
+},
+{
+"id": "obj6",
+"sub": "Moral Objectivity",
+"d": -1,
+"rev": true,
+"text": "If everyone came to approve of an act, that alone would make the act morally right."
+},
+{
+"id": "obj7",
+"sub": "Moral Objectivity",
+"d": -1,
+"rev": true,
+"text": "The same act can be genuinely right in one culture and genuinely wrong in another."
+},
+{
+"id": "ind1",
+"sub": "Individual",
+"d": 1,
+"rev": false,
+"text": "People should be free to live by their own choices, even when others would choose differently for them."
+},
+{
+"id": "ind2",
+"sub": "Individual",
+"d": 1,
+"rev": false,
+"text": "Each person is the best judge of what makes their own life go well."
+},
+{
+"id": "ind3",
+"sub": "Individual",
+"d": 1,
+"rev": false,
+"text": "A person's private life is their own business."
+},
+{
+"id": "ind4",
+"sub": "Individual",
+"d": 1,
+"rev": false,
+"text": "People should be the authors of their own life plans."
+},
+{
+"id": "ind5",
+"sub": "Individual",
+"d": -1,
+"rev": true,
+"text": "It is acceptable to steer someone away from a personal choice for their own good."
+},
+{
+"id": "ind6",
+"sub": "Individual",
+"d": -1,
+"rev": true,
+"text": "How a person runs their own life is open to correction by others."
+},
+{
+"id": "col1",
+"sub": "Collective",
+"d": 1,
+"rev": false,
+"text": "People have real obligations to help the community they belong to."
+},
+{
+"id": "col2",
+"sub": "Collective",
+"d": 1,
+"rev": false,
+"text": "The well-being of the group as a whole is worth caring about, not just each person's own well-being."
+},
+{
+"id": "col3",
+"sub": "Collective",
+"d": 1,
+"rev": false,
+"text": "Part of a good life is contributing to the people around you."
+},
+{
+"id": "col4",
+"sub": "Collective",
+"d": 1,
+"rev": false,
+"text": "People should help solve the problems their community faces."
+},
+{
+"id": "col5",
+"sub": "Collective",
+"d": 1,
+"rev": false,
+"text": "People should be willing to accept a personal cost to benefit their community."
+},
+{
+"id": "col6",
+"sub": "Collective",
+"d": -1,
+"rev": true,
+"text": "How the wider community is doing is something a person can leave to others to worry about."
+},
+{
+"id": "giv1",
+"sub": "Given Meaning",
+"d": 1,
+"rev": false,
+"text": "The purpose of a human life is set by something greater than ourselves."
+},
+{
+"id": "giv2",
+"sub": "Given Meaning",
+"d": 1,
+"rev": false,
+"text": "Each person is born with a purpose that was decided before they arrived."
+},
+{
+"id": "giv3",
+"sub": "Given Meaning",
+"d": 1,
+"rev": false,
+"text": "There is a plan for my life that comes from outside of me."
+},
+{
+"id": "giv4",
+"sub": "Given Meaning",
+"d": 1,
+"rev": false,
+"text": "Each person has a role to fulfill that exists whatever they choose."
+},
+{
+"id": "giv5",
+"sub": "Given Meaning",
+"d": 1,
+"rev": false,
+"text": "A life can have a purpose whether or not anyone ever notices it."
+},
+{
+"id": "giv6",
+"sub": "Given Meaning",
+"d": -1,
+"rev": true,
+"text": "Any purpose a life has is put there entirely by the person living it."
+},
+{
+"id": "self1",
+"sub": "Self-authored Meaning",
+"d": 1,
+"rev": false,
+"text": "The meaning of my life is something I decide for myself."
+},
+{
+"id": "self2",
+"sub": "Self-authored Meaning",
+"d": 1,
+"rev": false,
+"text": "People build their own sense of purpose through the choices they make."
+},
+{
+"id": "self3",
+"sub": "Self-authored Meaning",
+"d": 1,
+"rev": false,
+"text": "A person creates meaning through the effort they pour into their work and relationships."
+},
+{
+"id": "self4",
+"sub": "Self-authored Meaning",
+"d": 1,
+"rev": false,
+"text": "Whether my life counts as meaningful is up to me to determine."
+},
+{
+"id": "self5",
+"sub": "Self-authored Meaning",
+"d": -1,
+"rev": true,
+"text": "A person's purpose is fixed for them by something beyond their own choices."
+},
+{
+"id": "self6",
+"sub": "Self-authored Meaning",
+"d": -1,
+"rev": true,
+"text": "A person's purpose is handed to them already complete, with no part left for them to shape."
+},
+{
+"id": "nih1",
+"sub": "Nihilism",
+"d": 1,
+"rev": false,
+"text": "Life has no meaning at all, no matter where a person looks for it."
+},
+{
+"id": "nih2",
+"sub": "Nihilism",
+"d": 1,
+"rev": false,
+"text": "Nothing a person does has any real value."
+},
+{
+"id": "nih3",
+"sub": "Nihilism",
+"d": 1,
+"rev": false,
+"text": "No way of living holds any value at all."
+},
+{
+"id": "nih4",
+"sub": "Nihilism",
+"d": 1,
+"rev": false,
+"text": "Even in principle, there is nothing that could make a life matter."
+},
+{
+"id": "nih5",
+"sub": "Nihilism",
+"d": -1,
+"rev": true,
+"text": "Things in life can genuinely be worth caring about."
+},
+{
+"id": "nih6",
+"sub": "Nihilism",
+"d": -1,
+"rev": true,
+"text": "There are things in life that genuinely have real value."
+},
+{
+"id": "fw1",
+"sub": "Libertarian Free Will",
+"d": 1,
+"rev": false,
+"text": "When I make a decision, I could genuinely have decided differently in that exact moment."
+},
+{
+"id": "fw2",
+"sub": "Libertarian Free Will",
+"d": 1,
+"rev": false,
+"text": "The decision I will make stays genuinely open right up to the moment I make it."
+},
+{
+"id": "fw3",
+"sub": "Libertarian Free Will",
+"d": 1,
+"rev": false,
+"text": "Even if everything about my past were identical, I could still act in more than one way."
+},
+{
+"id": "fw4",
+"sub": "Libertarian Free Will",
+"d": 1,
+"rev": false,
+"text": "I am the true starting point of the things I choose to do."
+},
+{
+"id": "fw5",
+"sub": "Libertarian Free Will",
+"d": 1,
+"rev": false,
+"text": "I feel like the author of the choices I make."
+},
+{
+"id": "fw6",
+"sub": "Libertarian Free Will",
+"d": -1,
+"rev": true,
+"text": "Once the moment of choice arrives, only one action was ever really available to me."
+},
+{
+"id": "fw7",
+"sub": "Libertarian Free Will",
+"d": -1,
+"rev": true,
+"text": "By the time I choose, no other option is still open to me."
+},
+{
+"id": "det1",
+"sub": "Determinist Conviction",
+"d": 1,
+"rev": false,
+"text": "Every event has causes that made it happen the way it did."
+},
+{
+"id": "det2",
+"sub": "Determinist Conviction",
+"d": 1,
+"rev": false,
+"text": "A person's decisions are shaped by the conditions that came before them."
+},
+{
+"id": "det3",
+"sub": "Determinist Conviction",
+"d": 1,
+"rev": false,
+"text": "The way the present is completely fixes what happens next."
+},
+{
+"id": "det4",
+"sub": "Determinist Conviction",
+"d": 1,
+"rev": false,
+"text": "The same starting conditions will always lead to the same outcome."
+},
+{
+"id": "det5",
+"sub": "Determinist Conviction",
+"d": -1,
+"rev": true,
+"text": "Some events happen with no cause behind them at all."
+},
+{
+"id": "det6",
+"sub": "Determinist Conviction",
+"d": -1,
+"rev": true,
+"text": "Some of how things turn out is simply a matter of luck."
+},
+{
+"id": "det7",
+"sub": "Determinist Conviction",
+"d": -1,
+"rev": true,
+"text": "What happens to a person would turn out the same no matter what they did."
+}
+]

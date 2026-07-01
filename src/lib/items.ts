@@ -99,7 +99,8 @@ export const ITEMS: Item[] = [
 ];
 
 // Held aside per decisions/2026-07-philoselfassess-parked-items — NOT scored in v1.
-export const BONUS_KNOWLEDGE_ITEMS: Item[] = [
+// Typed loosely (sub outside the SubScore union) so it can't accidentally feed the scorer.
+export const BONUS_KNOWLEDGE_ITEMS: (Omit<Item, "sub"> & { sub: "Knowledge" })[] = [
   { id: "know1", sub: "Knowledge", d: 1, diff: "core", rev: false, text: "To really know something, having a true belief is not enough; you also need good reasons for holding it." },
   { id: "know2", sub: "Knowledge", d: 1, diff: "core", rev: false, text: "A belief that happens to be right by luck does not count as really knowing." },
   { id: "know3", sub: "Knowledge", d: 1, diff: "core", rev: false, text: "There is a real difference between genuinely knowing something and just having a strong opinion about it." },
