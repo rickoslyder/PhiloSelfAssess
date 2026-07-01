@@ -1,37 +1,40 @@
-# Pilot findings — synthetic dry-run
+# Pilot findings
 
-*Companion interpretation to the auto-generated `PILOT-REPORT.md`. n = 35 attentive respondents (+10 style controls). Synthetic LLM personas, not humans.*
+*Synthetic-persona dry runs (LLM respondents, not humans). Two rounds: v1 = original 93-item bank, v2 = after fixes. Reliability computed on attentive ("considered") respondents; α runs optimistically high with synthetic data, so the signal is **movement and item-level behaviour**, not absolute numbers.*
 
-## What this is / isn't
-A synthetic-persona dry run to (a) validate the analysis pipeline and (b) catch gross item problems **before** a human pilot. It is **not** a substitute for human data:
-- LLM personas answer far more consistently than people → **α runs optimistically high** (don't celebrate the 0.9s).
-- The generated sample was mostly **"pure types"** (a determinist, a utilitarian, …) with few genuine "high-on-both" mixes → this **distorts the independence estimates** (see below).
-- Real signal = the **relative outliers** and the **item-level flags**, not the absolute numbers.
+## Round 2 — after fixes (headline)
+Same 45 personas re-answered the fixed 94-item bank (33 attentive usable). Before → after:
 
-## Reliability
-14/15 sub-scores land α 0.85–0.98 (inflated). The one that is broken even under synthetic consistency: **Determinist Conviction α = 0.57.**
+| metric | v1 | v2 |
+|---|---|---|
+| Determinist Conviction α | **0.57** | **0.93** |
+| Reason α | 0.85 | **0.95** |
+| items flagged (revise/cut) | ~23 | 13 |
 
-## Confirmed problem items — ACT
-- **det7** ("…would turn out the same no matter what they did") — **negative corrected item-total (−0.67).** This is the *fatalism* confound flagged by hand during authoring, now confirmed empirically: it measures "outcomes are fixed regardless of action," which determinists reject, so it anti-correlates with the rest of the scale and drags Determinist α down to 0.57. **Cut or rewrite.**
-- **rea6** ("how convincing an argument feels is a weak guide…") — weak item-total (0.19) **and** low variance. Doesn't behave as a Reason item. **Revise or cut.**
+**Fixes that worked:**
+- **`det7` cut** (the fatalism confound, item-total −0.67) **+ `det8`/`det9` added** → Determinist α 0.57 → 0.93. The two new human-choice-determinism items behave excellently (item-total 0.91 / 0.88, healthy variance).
+- **`rea6`** revised — was the one weak item-total in v1 (0.19) — now 0.84; **`rea5`** now 0.90. Reason α 0.85 → 0.95.
+- **`exp6`, `nih2`, `nih3`, `self6`** softening lifted both variance and item-total into a healthy range (e.g. exp6 variance 0.10 → 0.72, item-total 0.86).
 
-## Over-absolute reverse items — SOFTEN
-Reverse-keyed items worded too strongly are near-universally rejected → near-zero variance → no discrimination: **exp5, exp6** ("senses too shaky to build knowledge"), **nih2, nih3** ("nothing has any value"), **self6, rea5**. Soften so a moderate responder can sit in the middle rather than everyone flooring them.
+**One regression (honest):**
+- **`exp5`** revision backfired: "Our senses can be an unreliable guide…" landed at a **negative item-total (−0.01)**. Empiricists *agree* their senses can mislead while remaining empiricists, so the item stopped keying on the Experience axis. **Lesson:** an Experience-reverse item must distrust observation as a *route to knowledge*, not merely note sensory fallibility. Re-revised again ("There are better routes to knowledge than observing the world") — **untested; flag for the human pilot.**
 
-## Determinist Conviction needs rework
-Lowest α; det2/det4/det5/det6 all low-variance. The items cluster on near-universally-agreed causal claims ("every event has causes") with little spread. Beyond cutting det7, add items that discriminate *degrees* of determinist conviction.
+**Remaining v2 flags** (cha5/6, col6, con3, det2/5/6, dut6, fw5, obj6, rea3) are almost all **low-variance, not mis-keyed** — and low variance here is largely a **synthetic pure-type sample artifact** (few personas hold the extreme reverse positions). Item-totals are fine. Revisit with human data rather than over-editing against synthetic spread.
 
-## Independence — INCONCLUSIVE (sample artifact, not a proven item fault)
-The design stores opposed poles independently so "high on both" — compatibilist, Kantian, dual-ethicist — is representable. The pilot shows strong **negative** pole correlations: Free-will↔Determinism **−0.73**, Consequences↔Duty **−0.70**, Given↔Self-authored meaning **−0.85**, which *look* like the poles collapsing into single bipolar axes. **But** the synthetic sample was mostly opposite pure-types with almost no high-on-both personas; with such a sample, poles correlate negatively **even if the items are perfectly independent**. So this does **not** show the items force false axes. (Reason↔Experience, which had a few Kantian/pragmatist high-both personas, was only −0.45 — consistent with the artifact reading.)
+---
 
-**→ The real human pilot MUST deliberately oversample compatibilist / mixed-ethics / both-sources-of-meaning profiles** to actually test independence and the compatibilism claim. Until then, independence is unproven, not disproven.
+## Round 1 — what the dry run is / isn't (carries over)
+- LLM personas answer far more consistently than people → **α inflated**; trust the outliers and item flags, not the 0.9s.
+- Sample was mostly **"pure types"** with few high-on-both mixes.
 
-## Acquiescence control — held (directionally)
-Mean raw response: acquiescent 3.58 · considered 3.07 · disacquiescent 2.41. The reverse-keyed scoring keeps the acquiescent gap modest, and the analytic proof (all-"agree" → a balanced sub stays 50) is stronger. (Synthetic acquiescent personas were only mildly acquiescent; a real yea-sayer sample would test this harder.)
+## Independence — still INCONCLUSIVE (sample artifact)
+Opposed poles (free-will↔determinism, consequences↔duty, given↔self-authored meaning) showed strong *negative* correlations in both rounds. This looks like the poles collapsing into bipolar axes — but with a sample of opposite pure-types, poles correlate negatively **even if the items are independent**. Cannot conclude the items force false axes. **The human pilot MUST oversample compatibilist / mixed-ethics / both-meaning profiles** to actually test independence and the compatibilism claim.
 
-## Recommended actions (priority order)
-1. **Cut/rewrite det7**; re-check Determinist α.
-2. **Revise/cut rea6.**
-3. **Soften** over-absolute reverse items (exp5, exp6, nih2, nih3, self6, rea5).
-4. **Add discriminating Determinist items.**
-5. **Human pilot:** ≥100 respondents, deliberately oversampling high-on-both profiles to test independence + compatibilism, plus real careless/acquiescent responders.
+## Acquiescence — held (directionally)
+v1 mean raw response: acquiescent 3.58 · considered 3.07 · disacquiescent 2.41. Reverse-keyed scoring keeps the acquiescent gap modest; the analytic proof (all-"agree" → a balanced sub stays 50) is the stronger evidence. (Synthetic acquiescent personas were only mildly acquiescent; real yea-sayers would test it harder.)
+
+## Still open for the human pilot (≥100 respondents)
+1. Re-test `exp5` (re-revised, untested).
+2. Oversample high-on-both profiles → properly test independence + compatibilism.
+3. Recruit genuine careless/acquiescent responders to stress the safeguards.
+4. Recompute α/ω + item-total on real data; the low-variance flags may resolve or sharpen.

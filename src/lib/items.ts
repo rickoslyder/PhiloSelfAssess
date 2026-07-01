@@ -1,5 +1,4 @@
-// AUTO-GENERATED from the v2.1 item-bank workflow (do not hand-edit; regenerate from scripts/).
-// Pre-pilot draft pool. See projects/philoselfassess-item-bank in gbrain for provenance.
+// AUTO-GENERATED from src/data/item-bank.json by scripts/gen-items.py — do not hand-edit.
 import type { Item, AttentionCheck } from "./constructs";
 
 export const ITEMS: Item[] = [
@@ -7,14 +6,14 @@ export const ITEMS: Item[] = [
   { id: "rea2", sub: "Reason", d: 1, diff: "core", rev: false, text: "Some things can be known for sure just by working through the logic of them." },
   { id: "rea3", sub: "Reason", d: 1, diff: "core", rev: false, text: "A mathematical proof can settle a question without any test in the physical world." },
   { id: "rea4", sub: "Reason", d: 1, diff: "core", rev: false, text: "A person can reach some true conclusions purely by reasoning, without checking anything in the world." },
-  { id: "rea5", sub: "Reason", d: -1, diff: "core", rev: true, text: "Even a carefully worked-out line of reasoning can turn out to be mistaken." },
-  { id: "rea6", sub: "Reason", d: -1, diff: "advanced", rev: true, text: "How convincing an argument feels is a weak guide to whether its conclusion is actually true." },
+  { id: "rea5", sub: "Reason", d: -1, diff: "core", rev: true, text: "A conclusion reached by reasoning alone should be trusted only loosely." },
+  { id: "rea6", sub: "Reason", d: -1, diff: "advanced", rev: true, text: "People put far too much faith in logical argument as a route to truth." },
   { id: "exp1", sub: "Experience", d: 1, diff: "core", rev: false, text: "A belief about the world should be checked against what we can observe before we accept it." },
   { id: "exp2", sub: "Experience", d: 1, diff: "core", rev: false, text: "A claim about the world deserves belief only once there is evidence for it." },
   { id: "exp3", sub: "Experience", d: 1, diff: "core", rev: false, text: "Careful measurement and experiment are how we find out what the world is really like." },
   { id: "exp4", sub: "Experience", d: 1, diff: "advanced", rev: false, text: "When an idea clashes with what we see, the idea is the thing that has to give way." },
-  { id: "exp5", sub: "Experience", d: -1, diff: "core", rev: true, text: "Firsthand observation often misleads us more than it informs us." },
-  { id: "exp6", sub: "Experience", d: -1, diff: "advanced", rev: true, text: "The evidence of our senses is too shaky to build reliable knowledge on." },
+  { id: "exp5", sub: "Experience", d: -1, diff: "core", rev: true, text: "There are better routes to knowledge than observing the world." },
+  { id: "exp6", sub: "Experience", d: -1, diff: "advanced", rev: true, text: "Observation on its own is not a solid enough basis for real knowledge." },
   { id: "tmeta1", sub: "Transcendence-Metaphysical", d: 1, diff: "core", rev: false, text: "There is a reality that exists beyond the physical world." },
   { id: "tmeta2", sub: "Transcendence-Metaphysical", d: 1, diff: "core", rev: false, text: "Some part of what is real lies outside space, time, and matter." },
   { id: "tmeta3", sub: "Transcendence-Metaphysical", d: 1, diff: "core", rev: false, text: "The human mind is more than just the physical workings of the brain." },
@@ -75,10 +74,10 @@ export const ITEMS: Item[] = [
   { id: "self3", sub: "Self-authored Meaning", d: 1, diff: "core", rev: false, text: "A person creates meaning through the effort they pour into their work and relationships." },
   { id: "self4", sub: "Self-authored Meaning", d: 1, diff: "advanced", rev: false, text: "Whether my life counts as meaningful is up to me to determine." },
   { id: "self5", sub: "Self-authored Meaning", d: -1, diff: "core", rev: true, text: "A person's purpose is fixed for them by something beyond their own choices." },
-  { id: "self6", sub: "Self-authored Meaning", d: -1, diff: "core", rev: true, text: "A person's purpose is handed to them already complete, with no part left for them to shape." },
+  { id: "self6", sub: "Self-authored Meaning", d: -1, diff: "core", rev: true, text: "A person's purpose is set for them in advance, leaving little for them to shape." },
   { id: "nih1", sub: "Nihilism", d: 1, diff: "core", rev: false, text: "Life has no meaning at all, no matter where a person looks for it." },
-  { id: "nih2", sub: "Nihilism", d: 1, diff: "core", rev: false, text: "Nothing a person does has any real value." },
-  { id: "nih3", sub: "Nihilism", d: 1, diff: "advanced", rev: false, text: "No way of living holds any value at all." },
+  { id: "nih2", sub: "Nihilism", d: 1, diff: "core", rev: false, text: "When you really look at it, most of what we do amounts to very little." },
+  { id: "nih3", sub: "Nihilism", d: 1, diff: "advanced", rev: false, text: "Nothing we pursue turns out to be truly worthwhile in the end." },
   { id: "nih4", sub: "Nihilism", d: 1, diff: "advanced", rev: false, text: "Even in principle, there is nothing that could make a life matter." },
   { id: "nih5", sub: "Nihilism", d: -1, diff: "core", rev: true, text: "Things in life can genuinely be worth caring about." },
   { id: "nih6", sub: "Nihilism", d: -1, diff: "core", rev: true, text: "There are things in life that genuinely have real value." },
@@ -95,7 +94,8 @@ export const ITEMS: Item[] = [
   { id: "det4", sub: "Determinist Conviction", d: 1, diff: "advanced", rev: false, text: "The same starting conditions will always lead to the same outcome." },
   { id: "det5", sub: "Determinist Conviction", d: -1, diff: "core", rev: true, text: "Some events happen with no cause behind them at all." },
   { id: "det6", sub: "Determinist Conviction", d: -1, diff: "core", rev: true, text: "Some of how things turn out is simply a matter of luck." },
-  { id: "det7", sub: "Determinist Conviction", d: -1, diff: "advanced", rev: true, text: "What happens to a person would turn out the same no matter what they did." },
+  { id: "det8", sub: "Determinist Conviction", d: 1, diff: "advanced", rev: false, text: "Our decisions are as fully governed by prior causes as any physical event." },
+  { id: "det9", sub: "Determinist Conviction", d: -1, diff: "core", rev: true, text: "People can act in ways their past does not fully account for." },
 ];
 
 // Held aside per decisions/2026-07-philoselfassess-parked-items — NOT scored in v1.
@@ -111,10 +111,10 @@ export const BONUS_KNOWLEDGE_ITEMS: (Omit<Item, "sub"> & { sub: "Knowledge" })[]
 
 export const ATTENTION_CHECKS: AttentionCheck[] = [
   { id: "attn-know-1", expected: "Agree", text: "I am reading each statement carefully. To show this, please select Agree for this item." },
-  { id: "attn-know-1", expected: "Agree", text: "This item checks that you are reading carefully. Please select Agree for this item." },
-  { id: "attn-ethi-1", expected: "Disagree", text: "For quality control, please select Disagree for this item." },
-  { id: "attn-ethi-1", expected: "Disagree", text: "This statement is included only to check that you are reading carefully. Please select Disagree." },
-  { id: "attn-poli-1", expected: "Agree", text: "This item checks that you are reading carefully. Please choose Agree for this one." },
-  { id: "attn-mean-1", expected: "Agree", text: "This item checks that you are reading carefully. Please select Agree for this statement." },
-  { id: "attn-agen-1", expected: "Agree", text: "This item checks whether you are reading carefully. Please select Agree for this statement." },
+  { id: "attn-know-2", expected: "Agree", text: "This item checks that you are reading carefully. Please select Agree for this item." },
+  { id: "attn-ethi-3", expected: "Disagree", text: "For quality control, please select Disagree for this item." },
+  { id: "attn-ethi-4", expected: "Disagree", text: "This statement is included only to check that you are reading carefully. Please select Disagree." },
+  { id: "attn-poli-5", expected: "Agree", text: "This item checks that you are reading carefully. Please choose Agree for this one." },
+  { id: "attn-mean-6", expected: "Agree", text: "This item checks that you are reading carefully. Please select Agree for this statement." },
+  { id: "attn-agen-7", expected: "Agree", text: "This item checks whether you are reading carefully. Please select Agree for this statement." },
 ];

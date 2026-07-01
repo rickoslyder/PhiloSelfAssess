@@ -32,14 +32,14 @@
 "sub": "Reason",
 "d": -1,
 "rev": true,
-"text": "Even a carefully worked-out line of reasoning can turn out to be mistaken."
+"text": "A conclusion reached by reasoning alone should be trusted only loosely."
 },
 {
 "id": "rea6",
 "sub": "Reason",
 "d": -1,
 "rev": true,
-"text": "How convincing an argument feels is a weak guide to whether its conclusion is actually true."
+"text": "People put far too much faith in logical argument as a route to truth."
 },
 {
 "id": "exp1",
@@ -74,14 +74,14 @@
 "sub": "Experience",
 "d": -1,
 "rev": true,
-"text": "Firsthand observation often misleads us more than it informs us."
+"text": "There are better routes to knowledge than observing the world."
 },
 {
 "id": "exp6",
 "sub": "Experience",
 "d": -1,
 "rev": true,
-"text": "The evidence of our senses is too shaky to build reliable knowledge on."
+"text": "Observation on its own is not a solid enough basis for real knowledge."
 },
 {
 "id": "tmeta1",
@@ -508,7 +508,7 @@
 "sub": "Self-authored Meaning",
 "d": -1,
 "rev": true,
-"text": "A person's purpose is handed to them already complete, with no part left for them to shape."
+"text": "A person's purpose is set for them in advance, leaving little for them to shape."
 },
 {
 "id": "nih1",
@@ -522,14 +522,14 @@
 "sub": "Nihilism",
 "d": 1,
 "rev": false,
-"text": "Nothing a person does has any real value."
+"text": "When you really look at it, most of what we do amounts to very little."
 },
 {
 "id": "nih3",
 "sub": "Nihilism",
 "d": 1,
 "rev": false,
-"text": "No way of living holds any value at all."
+"text": "Nothing we pursue turns out to be truly worthwhile in the end."
 },
 {
 "id": "nih4",
@@ -644,10 +644,17 @@
 "text": "Some of how things turn out is simply a matter of luck."
 },
 {
-"id": "det7",
+"id": "det8",
+"sub": "Determinist Conviction",
+"d": 1,
+"rev": false,
+"text": "Our decisions are as fully governed by prior causes as any physical event."
+},
+{
+"id": "det9",
 "sub": "Determinist Conviction",
 "d": -1,
 "rev": true,
-"text": "What happens to a person would turn out the same no matter what they did."
+"text": "People can act in ways their past does not fully account for."
 }
 ]
