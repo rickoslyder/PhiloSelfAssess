@@ -1,0 +1,80 @@
+[
+  {
+    "id": "rea3",
+    "sub": "Reason",
+    "why": "low variance",
+    "val": 0.38257575757575757
+  },
+  {
+    "id": "exp5",
+    "sub": "Experience",
+    "why": "negative item-total",
+    "val": -0.012701406391403231
+  },
+  {
+    "id": "exp5",
+    "sub": "Experience",
+    "why": "low variance",
+    "val": 0.1893939393939394
+  },
+  {
+    "id": "con3",
+    "sub": "Consequences",
+    "why": "low variance",
+    "val": 0.38257575757575757
+  },
+  {
+    "id": "dut6",
+    "sub": "Duty",
+    "why": "low variance",
+    "val": 0.3143939393939394
+  },
+  {
+    "id": "cha5",
+    "sub": "Character",
+    "why": "low variance",
+    "val": 0.36363636363636365
+  },
+  {
+    "id": "cha6",
+    "sub": "Character",
+    "why": "low variance",
+    "val": 0.3768939393939394
+  },
+  {
+    "id": "obj6",
+    "sub": "Moral Objectivity",
+    "why": "low variance",
+    "val": 0.35984848484848486
+  },
+  {
+    "id": "col6",
+    "sub": "Collective",
+    "why": "low variance",
+    "val": 0.3712121212121212
+  },
+  {
+    "id": "fw5",
+    "sub": "Libertarian Free Will",
+    "why": "low variance",
+    "val": 0.3768939393939394
+  },
+  {
+    "id": "det2",
+    "sub": "Determinist Conviction",
+    "why": "low variance",
+    "val": 0.3143939393939394
+  },
+  {
+    "id": "det5",
+    "sub": "Determinist Conviction",
+    "why": "low variance",
+    "val": 0.17234848484848486
+  },
+  {
+    "id": "det6",
+    "sub": "Determinist Conviction",
+    "why": "low variance",
+    "val": 0.3768939393939394
+  }
+]

@@ -1,0 +1,140 @@
+[
+  {
+    "id": "rea3",
+    "sub": "Reason",
+    "why": "low variance",
+    "val": 0.3815126050420168
+  },
+  {
+    "id": "rea5",
+    "sub": "Reason",
+    "why": "low variance",
+    "val": 0.2571428571428572
+  },
+  {
+    "id": "rea6",
+    "sub": "Reason",
+    "why": "weak item-total",
+    "val": 0.18705895189165797
+  },
+  {
+    "id": "rea6",
+    "sub": "Reason",
+    "why": "low variance",
+    "val": 0.146218487394958
+  },
+  {
+    "id": "exp5",
+    "sub": "Experience",
+    "why": "low variance",
+    "val": 0.13949579831932774
+  },
+  {
+    "id": "exp6",
+    "sub": "Experience",
+    "why": "low variance",
+    "val": 0.10420168067226891
+  },
+  {
+    "id": "con3",
+    "sub": "Consequences",
+    "why": "low variance",
+    "val": 0.3058823529411765
+  },
+  {
+    "id": "con5",
+    "sub": "Consequences",
+    "why": "low variance",
+    "val": 0.33949579831932775
+  },
+  {
+    "id": "dut6",
+    "sub": "Duty",
+    "why": "low variance",
+    "val": 0.2907563025210084
+  },
+  {
+    "id": "cha5",
+    "sub": "Character",
+    "why": "low variance",
+    "val": 0.2689075630252101
+  },
+  {
+    "id": "cha6",
+    "sub": "Character",
+    "why": "low variance",
+    "val": 0.3647058823529412
+  },
+  {
+    "id": "obj6",
+    "sub": "Moral Objectivity",
+    "why": "low variance",
+    "val": 0.3983193277310924
+  },
+  {
+    "id": "self6",
+    "sub": "Self-authored Meaning",
+    "why": "low variance",
+    "val": 0.21008403361344538
+  },
+  {
+    "id": "nih1",
+    "sub": "Nihilism",
+    "why": "low variance",
+    "val": 0.3865546218487395
+  },
+  {
+    "id": "nih2",
+    "sub": "Nihilism",
+    "why": "low variance",
+    "val": 0.2235294117647059
+  },
+  {
+    "id": "nih3",
+    "sub": "Nihilism",
+    "why": "low variance",
+    "val": 0.24033613445378155
+  },
+  {
+    "id": "nih5",
+    "sub": "Nihilism",
+    "why": "low variance",
+    "val": 0.26890756302521013
+  },
+  {
+    "id": "fw5",
+    "sub": "Libertarian Free Will",
+    "why": "low variance",
+    "val": 0.3159663865546219
+  },
+  {
+    "id": "det2",
+    "sub": "Determinist Conviction",
+    "why": "low variance",
+    "val": 0.3411764705882353
+  },
+  {
+    "id": "det4",
+    "sub": "Determinist Conviction",
+    "why": "low variance",
+    "val": 0.2823529411764706
+  },
+  {
+    "id": "det5",
+    "sub": "Determinist Conviction",
+    "why": "low variance",
+    "val": 0.18487394957983194
+  },
+  {
+    "id": "det6",
+    "sub": "Determinist Conviction",
+    "why": "low variance",
+    "val": 0.3697478991596639
+  },
+  {
+    "id": "det7",
+    "sub": "Determinist Conviction",
+    "why": "negative item-total",
+    "val": -0.6727169868412481
+  }
+]
