@@ -6,6 +6,7 @@ import { isLikertValue, type LikertValue } from "./constructs";
 import { ASSESSMENT_QUESTIONS } from "./assessment";
 import { sanitizeResponses } from "./scoring";
 import {
+  MAX_SESSION_REVISION,
   SESSION_SCHEMA_VERSION,
   createIdleSession,
   isQuestionnaireComplete,
@@ -33,7 +34,12 @@ function isNonEmptyString(value: unknown, maxLen = 256): value is string {
 }
 
 function isValidRevision(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  return (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value >= 0 &&
+    value <= MAX_SESSION_REVISION
+  );
 }
 
 export function encodeSessionEnvelope(envelope: SessionEnvelope): string {
@@ -141,7 +147,7 @@ export function decodeSessionEnvelope(
 
 /**
  * Migrate legacy v1 sessionStorage keys (`psa.consent.v1` + `psa.responses.v1`) into v2.
- * Returns null if neither key contains usable legacy data.
+ * Requires an explicit recorded consent key; returns null if consent is absent.
  */
 export function decodeLegacySession(
   consentRaw: string | null | undefined,
@@ -149,7 +155,9 @@ export function decodeLegacySession(
   sessionId: string,
   now: string,
 ): SessionEnvelope | null {
-  const hasConsentValue = isNonEmptyString(consentRaw, 64);
+  if (!isNonEmptyString(consentRaw, 64)) {
+    return null;
+  }
 
   let answers: Record<string, LikertValue> = {};
   if (responsesRaw && responsesRaw.trim() !== "") {
@@ -162,12 +170,7 @@ export function decodeLegacySession(
     }
   }
 
-  const answerCount = Object.keys(answers).length;
-  if (!hasConsentValue && answerCount === 0) {
-    return null;
-  }
-
-  const consentAt = hasConsentValue ? consentRaw : now;
+  const consentAt = consentRaw;
   if (isQuestionnaireComplete(answers)) {
     return {
       schemaVersion: SESSION_SCHEMA_VERSION,

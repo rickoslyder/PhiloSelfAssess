@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { AxisInterpretation, SubScoreReading } from "@/lib/scoring";
 import { createIdleSession, reconcileExternalState, type SessionEnvelope } from "@/lib/quiz-machine";
 import {
@@ -18,7 +18,6 @@ function Bar({ label, reading }: { label: string; reading: SubScoreReading }) {
       <div className="lbl">
         <span>
           {label}
-          {reading.missing && <span className="flag"> · unanswered</span>}
           {reading.tentative && <span className="flag"> · mixed, tentative</span>}
         </span>
         <span>{reading.score}</span>
@@ -80,11 +79,21 @@ function AxisCard({ axis }: { axis: AxisInterpretation }) {
   );
 }
 
-export default function Result() {
+function ResultHydratingFallback() {
+  return (
+    <>
+      <h1>Your worldview map</h1>
+      <p className="muted">Loading your worldview map…</p>
+    </>
+  );
+}
+
+function ResultContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlStateParam = searchParams.get("s");
   const [hydrated, setHydrated] = useState(false);
   const [session, setSession] = useState<SessionEnvelope>(() => createIdleSession("hydrating", 0));
-  const [urlStateParam, setUrlStateParam] = useState<string | null>(null);
   const [recoveredFromCorruption, setRecoveredFromCorruption] = useState(false);
   const [storageDegraded, setStorageDegraded] = useState(false);
 
@@ -93,15 +102,11 @@ export default function Result() {
     setSession(loaded.state);
     setRecoveredFromCorruption(loaded.recoveredFromCorruption);
     setStorageDegraded(loaded.storageDegraded);
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      setUrlStateParam(params.get("s"));
-    }
     setHydrated(true);
 
     return subscribeSession((event) => {
       if (event.kind === "cleared") {
-        setSession((prev) => createIdleSession(generateSessionId(), prev.revision + 1));
+        setSession(createIdleSession(generateSessionId(), 0));
       } else if (event.kind === "envelope") {
         setSession((prev) => reconcileExternalState(prev, event.envelope).state);
       }
@@ -116,19 +121,16 @@ export default function Result() {
     storageDegraded,
   });
 
-  function handleRetake() {
-    const reset = resetSession(session);
-    setSession(reset.outcome.state);
+  function handleRetake(source: "session" | "url") {
+    if (source === "session") {
+      const reset = resetSession(session);
+      setSession(reset.outcome.state);
+    }
     router.push("/");
   }
 
   if (view.kind === "hydrating") {
-    return (
-      <>
-        <h1>Your worldview map</h1>
-        <p className="muted">Loading your worldview map…</p>
-      </>
-    );
+    return <ResultHydratingFallback />;
   }
 
   if (view.kind === "empty") {
@@ -146,22 +148,31 @@ export default function Result() {
   if (view.kind === "incomplete") {
     return (
       <>
-        <h1>Assessment incomplete</h1>
+        <h1>{view.readyToSubmit ? "Updated answers ready to submit" : "Assessment incomplete"}</h1>
         {view.notice && (
           <div className="card">
             <span className="flag">{view.notice}</span>
           </div>
         )}
         <p className="muted">
-          You have answered {view.answeredCount} of {view.totalCount} statements. Complete the
-          remaining statements so your map reflects all constructs rather than missing data.
+          {view.readyToSubmit
+            ? `All ${view.totalCount} statements are answered — submit your updated answers to refresh your worldview map.`
+            : `You have answered ${view.answeredCount} of ${view.totalCount} statements. Complete the remaining statements so your map reflects all constructs rather than missing data.`}
         </p>
         <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
           <Link className="btn" href={view.hasConsent ? "/assess" : "/consent"}>
-            {view.hasConsent ? "Resume assessment" : "Start assessment"}
+            {view.readyToSubmit
+              ? "Review & submit answers"
+              : view.hasConsent
+                ? "Resume assessment"
+                : "Start assessment"}
           </Link>
-          <button className="btn ghost" type="button" onClick={handleRetake}>
-            Start over
+          <button
+            className="btn ghost"
+            type="button"
+            onClick={() => handleRetake(view.source)}
+          >
+            {view.source === "session" ? "Start over" : "Take the assessment"}
           </button>
         </div>
       </>
@@ -202,11 +213,25 @@ export default function Result() {
         See <Link href="/methodology">how it works &amp; where it can be wrong</Link>.
       </p>
       <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
-        <button className="btn ghost" type="button" onClick={handleRetake}>Retake</button>
+        <button
+          className="btn ghost"
+          type="button"
+          onClick={() => handleRetake(view.source)}
+        >
+          {view.source === "session" ? "Retake" : "Take the assessment"}
+        </button>
         {view.source === "session" && (
           <Link className="btn ghost" href="/assess">Review answers</Link>
         )}
       </div>
     </>
+  );
+}
+
+export default function Result() {
+  return (
+    <Suspense fallback={<ResultHydratingFallback />}>
+      <ResultContent />
+    </Suspense>
   );
 }

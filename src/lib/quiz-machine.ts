@@ -12,6 +12,8 @@ import { isLikertValue, type LikertValue, type Response } from "./constructs";
 import { ASSESSMENT_QUESTIONS, ASSESSMENT_QUESTION_IDS } from "./assessment";
 
 export const SESSION_SCHEMA_VERSION = 2 as const;
+/** Upper bound strictly below Number.MAX_SAFE_INTEGER so revision + 1 is always exact. */
+export const MAX_SESSION_REVISION = 1_000_000_000;
 
 export type SessionStatus = "idle" | "in_progress" | "completed";
 export type AnswerMap = Readonly<Record<string, LikertValue>>;
@@ -76,7 +78,10 @@ export function createIdleSession(sessionId: string, revision = 0): IdleSession 
   return {
     schemaVersion: SESSION_SCHEMA_VERSION,
     sessionId,
-    revision: Number.isInteger(revision) && revision >= 0 ? revision : 0,
+    revision:
+      Number.isSafeInteger(revision) && revision >= 0 && revision <= MAX_SESSION_REVISION
+        ? revision
+        : 0,
     status: "idle",
   };
 }
@@ -119,6 +124,7 @@ export function answersToResponses(answers: AnswerMap): Response[] {
 
 export function responsesToAnswers(responses: readonly Response[]): Record<string, LikertValue> {
   const answers: Record<string, LikertValue> = {};
+  if (!Array.isArray(responses)) return answers;
   for (const r of responses) {
     if (!r || typeof r.itemId !== "string") continue;
     if (!ASSESSMENT_QUESTION_IDS.has(r.itemId)) continue;
@@ -246,14 +252,28 @@ export function reconcileExternalState(
   local: SessionEnvelope,
   incoming: SessionEnvelope,
 ): ExternalSyncResult {
-  if (!isEnvelopeNewer(incoming, local)) {
+  const healedReset =
+    incoming.status === "idle" &&
+    incoming.revision === 0 &&
+    incoming.sessionId !== local.sessionId;
+
+  if (!healedReset && !isEnvelopeNewer(incoming, local)) {
     return { state: local, changed: false, notice: null };
   }
   if (incoming.status === "idle" && local.status !== "idle") {
     return {
       state: incoming,
       changed: true,
-      notice: "Your session was cleared in another tab.",
+      notice: healedReset
+        ? "Saved browser data was unreadable and has been reset cleanly."
+        : "Your session was cleared in another tab.",
+    };
+  }
+  if (healedReset) {
+    return {
+      state: incoming,
+      changed: true,
+      notice: null,
     };
   }
   if (incoming.status === "completed" && local.status !== "completed") {
@@ -300,6 +320,39 @@ export function applyActionAgainstStored(
     };
   }
 
+  // Check sessionId mismatch BEFORE revision comparison so a stale tab with a higher
+  // pre-corruption revision can never resurrect a reset/healed session or clobber a new
+  // session started at a lower revision after storage self-healing.
+  if (stored.sessionId !== local.sessionId) {
+    if (action.type === "GRANT_CONSENT") {
+      const outcome = transitionSession(stored, action);
+      return {
+        outcome,
+        shouldPersist: outcome.kind === "updated",
+        syncedFromOtherTab: stored.status !== "idle" || stored.revision > 0,
+        staleConflict: false,
+        notice: null,
+      };
+    }
+
+    if (stored.status !== "idle" || local.status !== "idle") {
+      return {
+        outcome: {
+          kind: "rejected",
+          state: stored,
+          reason: stored.status === "idle" ? "no_consent" : "incomplete_answers",
+        },
+        shouldPersist: false,
+        syncedFromOtherTab: true,
+        staleConflict: true,
+        notice:
+          stored.status === "idle"
+            ? "Your session was cleared in another tab."
+            : "A newer session is active in another tab; synced to latest state.",
+      };
+    }
+  }
+
   const storedIsNewer = isEnvelopeNewer(stored, local);
   if (!storedIsNewer) {
     const outcome = transitionSession(local, action);
@@ -309,36 +362,6 @@ export function applyActionAgainstStored(
       syncedFromOtherTab: false,
       staleConflict: false,
       notice: null,
-    };
-  }
-
-  // Storage moved ahead in another tab.
-  if (stored.sessionId !== local.sessionId) {
-    // Another tab reset or started a different session.
-    if (action.type === "GRANT_CONSENT") {
-      const outcome = transitionSession(stored, action);
-      return {
-        outcome,
-        shouldPersist: outcome.kind === "updated",
-        syncedFromOtherTab: true,
-        staleConflict: false,
-        notice: null,
-      };
-    }
-    // Reject stale SET_ANSWER or SUBMIT so stale tab cannot resurrect a reset session.
-    return {
-      outcome: {
-        kind: "rejected",
-        state: stored,
-        reason: stored.status === "idle" ? "no_consent" : "incomplete_answers",
-      },
-      shouldPersist: false,
-      syncedFromOtherTab: true,
-      staleConflict: true,
-      notice:
-        stored.status === "idle"
-          ? "Your session was cleared in another tab."
-          : "A newer session is active in another tab; synced to latest state.",
     };
   }
 

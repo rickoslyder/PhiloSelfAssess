@@ -126,17 +126,66 @@ describe("Pure UI view-state reducers & no-user-stuck guarantees", () => {
     expect(started.submitting).toBe(true);
     expect(assessUiReducer(started, { type: "SUBMIT_START" })).toBe(started);
 
-    // External storage clear transitions cleanly back to needs_consent with notice
+    // External storage clear transitions cleanly back to needs_consent at revision 0
     const cleared = assessUiReducer(started, {
       type: "EXTERNAL_EVENT",
       event: { kind: "cleared" },
       nextSessionId: "s-cleared",
     });
+    expect(cleared.session.revision).toBe(0);
     const clearedView = deriveAssessViewState(cleared);
     expect(clearedView.kind).toBe("needs_consent");
     if (clearedView.kind === "needs_consent") {
       expect(clearedView.notice).toContain("cleared");
     }
+  });
+
+  it("REPRO 4: resets to revision 0 on external cleared event so a new rev-1 session is never ignored", () => {
+    const highRevSession: SessionEnvelope = {
+      schemaVersion: SESSION_SCHEMA_VERSION,
+      sessionId: "s-old",
+      revision: 50,
+      status: "in_progress",
+      consentAt: "2026-11-28T00:00:00.000Z",
+      answers: { [ASSESSMENT_QUESTIONS[0].id]: 4 },
+      updatedAt: "2026-11-28T00:01:00.000Z",
+    };
+    let model = assessUiReducer(createInitialAssessUiModel(), {
+      type: "HYDRATED",
+      loaded: {
+        state: highRevSession,
+        recoveredFromCorruption: false,
+        migratedFromLegacy: false,
+        storageDegraded: false,
+      },
+    });
+
+    // External storage clear MUST reset revision to 0 (not 51!)
+    model = assessUiReducer(model, {
+      type: "EXTERNAL_EVENT",
+      event: { kind: "cleared" },
+      nextSessionId: "s-cleared",
+    });
+    expect(model.session.status).toBe("idle");
+    expect(model.session.revision).toBe(0);
+
+    // Another tab starts a brand-new session at revision 1 -> MUST be accepted immediately!
+    const freshTab2Session: SessionEnvelope = {
+      schemaVersion: SESSION_SCHEMA_VERSION,
+      sessionId: "s-brand-new",
+      revision: 1,
+      status: "in_progress",
+      consentAt: "2026-11-28T00:02:00.000Z",
+      answers: {},
+      updatedAt: "2026-11-28T00:02:00.000Z",
+    };
+    model = assessUiReducer(model, {
+      type: "EXTERNAL_EVENT",
+      event: { kind: "envelope", envelope: freshTab2Session },
+      nextSessionId: "s-unused",
+    });
+    expect(model.session).toEqual(freshTab2Session);
+    expect(deriveAssessViewState(model).kind).toBe("active");
   });
 
   it("never strands users on /result under empty, corrupted, partial, or malformed URL states", () => {
@@ -173,7 +222,33 @@ describe("Pure UI view-state reducers & no-user-stuck guarantees", () => {
     expect(incomplete.kind).toBe("incomplete");
     if (incomplete.kind === "incomplete") {
       expect(incomplete.answeredCount).toBe(1);
+      expect(incomplete.readyToSubmit).toBe(false);
       expect(incomplete.hasConsent).toBe(true);
+    }
+
+    // All 97 statements answered while still in_progress (e.g. edited after completion, not yet re-submitted)
+    const editedFullSession: SessionEnvelope = {
+      schemaVersion: SESSION_SCHEMA_VERSION,
+      sessionId: "s1-edited",
+      revision: 12,
+      status: "in_progress",
+      consentAt: "2026-11-28T00:00:00.000Z",
+      answers: makeFullAnswers(5),
+      updatedAt: "2026-11-28T00:03:00.000Z",
+    };
+    const readyToSubmitView = deriveResultViewState({
+      hydrated: true,
+      session: editedFullSession,
+      urlStateParam: null,
+      recoveredFromCorruption: false,
+      storageDegraded: false,
+    });
+    expect(readyToSubmitView.kind).toBe("incomplete");
+    if (readyToSubmitView.kind === "incomplete") {
+      expect(readyToSubmitView.answeredCount).toBe(ASSESSMENT_QUESTIONS.length);
+      expect(readyToSubmitView.totalCount).toBe(ASSESSMENT_QUESTIONS.length);
+      expect(readyToSubmitView.readyToSubmit).toBe(true);
+      expect(readyToSubmitView.source).toBe("session");
     }
 
     // Malformed URL with no session -> clean empty recovery

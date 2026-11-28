@@ -1,13 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createIdleSession, type SessionEnvelope } from "@/lib/quiz-machine";
+import {
+  createIdleSession,
+  reconcileExternalState,
+  type SessionEnvelope,
+} from "@/lib/quiz-machine";
 import {
   commitSessionAction,
   generateSessionId,
   loadSessionState,
   resetSession,
+  subscribeSession,
 } from "@/lib/session";
 import { deriveConsentViewState } from "@/lib/ui-state";
 
@@ -19,9 +24,12 @@ export default function Consent() {
   const [submitting, setSubmitting] = useState(false);
   const [storageDegraded, setStorageDegraded] = useState(false);
   const [recoveredFromCorruption, setRecoveredFromCorruption] = useState(false);
+  const sessionRef = useRef<SessionEnvelope>(session);
+  sessionRef.current = session;
 
   useEffect(() => {
     const loaded = loadSessionState();
+    sessionRef.current = loaded.state;
     setSession(loaded.state);
     setStorageDegraded(loaded.storageDegraded);
     setRecoveredFromCorruption(loaded.recoveredFromCorruption);
@@ -29,6 +37,21 @@ export default function Consent() {
       setChecked(true);
     }
     setHydrated(true);
+
+    return subscribeSession((event) => {
+      if (event.kind === "cleared") {
+        const idle = createIdleSession(generateSessionId(), 0);
+        sessionRef.current = idle;
+        setSession(idle);
+        setChecked(false);
+      } else if (event.kind === "envelope") {
+        const synced = reconcileExternalState(sessionRef.current, event.envelope);
+        if (!synced.changed) return;
+        sessionRef.current = synced.state;
+        setSession(synced.state);
+        setChecked(synced.state.status !== "idle");
+      }
+    });
   }, []);
 
   const view = deriveConsentViewState({
@@ -43,11 +66,12 @@ export default function Consent() {
   function begin() {
     if (view.kind !== "ready" || !view.canStart) return;
     setSubmitting(true);
-    const result = commitSessionAction(session, {
+    const result = commitSessionAction(sessionRef.current, {
       type: "GRANT_CONSENT",
       now: new Date().toISOString(),
       newSessionId: generateSessionId(),
     });
+    sessionRef.current = result.outcome.state;
     setSession(result.outcome.state);
     if (
       (result.outcome.kind === "updated" || result.outcome.kind === "noop") &&
@@ -61,7 +85,8 @@ export default function Consent() {
 
   function startOver() {
     if (view.kind !== "ready" || view.submitting) return;
-    const reset = resetSession(session);
+    const reset = resetSession(sessionRef.current);
+    sessionRef.current = reset.outcome.state;
     setSession(reset.outcome.state);
     setChecked(false);
   }
@@ -81,7 +106,7 @@ export default function Consent() {
           so we ask for your explicit consent.
         </p>
         <ul className="muted">
-          <li>In this scaffold, answers stay in your browser only (nothing is sent to a server).</li>
+          <li>In this scaffold, answers persist locally in your browser until you clear them (nothing is sent to a server).</li>
           <li>A real deployment records this consent, minimizes and expires stored answers, and keeps
             results private unless you choose to share them.</li>
           <li>This is a mirror for reflection, not a diagnosis.</li>

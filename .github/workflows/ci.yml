@@ -41,11 +41,16 @@ jobs:
           key: lean-${{ runner.os }}-${{ hashFiles('formal/lean/lean-toolchain', 'formal/lean/lakefile.toml') }}
       - name: Install elan if needed
         run: |
-          if ! command -v lake >/dev/null 2>&1; then
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
             curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$(cat formal/lean/lean-toolchain)"
           fi
+          export PATH="$HOME/.elan/bin:$PATH"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: npm run verify:lean
+      - name: Verify Lean axioms & ratchets
+        env:
+          REQUIRE_LEAN: "1"
+        run: npm run check:ratchets
 
   tla:
     name: Formal Verification (TLA+ TLC)
@@ -59,12 +64,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Download & verify SHA256-pinned tla2tools.jar v1.8.0
+      - name: Download & verify SHA256-pinned tla2tools.jar v1.7.4
         run: |
           mkdir -p "$HOME/.tla"
-          JAR="$HOME/.tla/tla2tools.jar"
-          EXPECTED_SHA="df7cef5d37bcca879817424c001696e07fd094d68a72690449af3045fd972469"
-          curl -sSL -o "$JAR" "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar"
+          JAR="$HOME/.tla/tla2tools-v1.7.4.jar"
+          EXPECTED_SHA="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+          curl -fsSL -o "$JAR" "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar"
           echo "${EXPECTED_SHA}  ${JAR}" | sha256sum -c -
           echo "TLA2TOOLS_JAR=${JAR}" >> "$GITHUB_ENV"
       - run: npm run verify:tla

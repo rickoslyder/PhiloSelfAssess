@@ -13,11 +13,11 @@ import {
 import {
   applyActionAgainstStored,
   createIdleSession,
+  isEnvelopeNewer,
   isQuestionnaireComplete,
   responsesToAnswers,
   sessionHasConsent,
   sessionResponses,
-  SESSION_SCHEMA_VERSION,
   type ReconciledCommitResult,
   type SessionAction,
   type SessionEnvelope,
@@ -167,9 +167,43 @@ export function loadSessionState(
 ): LoadedSession {
   const readPrimary = safeGet(backend.primary, SESSION_STORAGE_KEY);
   let storageDegraded = !readPrimary.ok;
-  const rawPrimary = readPrimary.ok ? readPrimary.value : memoryFallback;
+  const rawPrimary = readPrimary.ok ? readPrimary.value : null;
+  const hasRawPrimary = rawPrimary !== null && rawPrimary.trim() !== "";
+  const hasMemoryFallback = memoryFallback !== null && memoryFallback.trim() !== "";
 
-  if (rawPrimary !== null && rawPrimary.trim() !== "") {
+  if (hasMemoryFallback) {
+    storageDegraded = true;
+    const decodedMemory = decodeSessionEnvelope(memoryFallback, backend.nextId());
+    const decodedPrimary = hasRawPrimary
+      ? decodeSessionEnvelope(rawPrimary, backend.nextId())
+      : null;
+
+    if (decodedMemory.ok) {
+      if (
+        decodedPrimary &&
+        decodedPrimary.ok &&
+        isEnvelopeNewer(decodedPrimary.envelope, decodedMemory.envelope)
+      ) {
+        if (decodedPrimary.downgraded) {
+          persistEnvelope(decodedPrimary.envelope, backend);
+        }
+        return {
+          state: decodedPrimary.envelope,
+          recoveredFromCorruption: Boolean(decodedPrimary.downgraded),
+          migratedFromLegacy: false,
+          storageDegraded,
+        };
+      }
+      return {
+        state: decodedMemory.envelope,
+        recoveredFromCorruption: Boolean(decodedMemory.downgraded),
+        migratedFromLegacy: false,
+        storageDegraded,
+      };
+    }
+  }
+
+  if (hasRawPrimary) {
     const decoded = decodeSessionEnvelope(rawPrimary, backend.nextId());
     if (decoded.ok) {
       if (decoded.downgraded) {
@@ -183,7 +217,10 @@ export function loadSessionState(
       };
     }
     // Corrupted payload in primary storage — self-heal to clean idle fallback.
-    if (!persistEnvelope(decoded.fallback, backend)) storageDegraded = true;
+    if (!persistEnvelope(decoded.fallback, backend)) {
+      storageDegraded = true;
+      safeRemove(backend.primary, SESSION_STORAGE_KEY);
+    }
     return {
       state: decoded.fallback,
       recoveredFromCorruption: true,
@@ -267,6 +304,10 @@ export function commitSessionAction(
   if (reconciled.shouldPersist) {
     if (!persistEnvelope(reconciled.outcome.state, backend)) {
       storageDegraded = true;
+      if (action.type === "RESET") {
+        // Under quota exhaustion, remove the primary key so cleared answers are actually purged.
+        safeRemove(backend.primary, SESSION_STORAGE_KEY);
+      }
     }
     if (action.type === "RESET") {
       clearLegacyKeys(backend);
@@ -318,31 +359,27 @@ export function saveResponses(
   responses: readonly Response[],
   backend: SessionBackend = createBrowserSessionBackend(),
 ): void {
-  const { state } = loadSessionState(backend);
+  let current = loadSessionState(backend).state;
+  if (current.status === "idle") {
+    return;
+  }
+
   const answers = responsesToAnswers(responses);
-  const now = backend.now();
-  const consentAt = state.status === "idle" ? now : state.consentAt;
-  const next: SessionEnvelope = isQuestionnaireComplete(answers)
-    ? {
-        schemaVersion: SESSION_SCHEMA_VERSION,
-        sessionId: state.sessionId,
-        revision: state.revision + 1,
-        status: "completed",
-        consentAt,
-        answers,
-        updatedAt: now,
-        submittedAt: now,
-      }
-    : {
-        schemaVersion: SESSION_SCHEMA_VERSION,
-        sessionId: state.sessionId,
-        revision: state.revision + 1,
-        status: "in_progress",
-        consentAt,
-        answers,
-        updatedAt: now,
-      };
-  persistEnvelope(next, backend);
+  for (const [itemId, value] of Object.entries(answers)) {
+    const res = commitSessionAction(
+      current,
+      { type: "SET_ANSWER", itemId, value, now: backend.now() },
+      backend,
+    );
+    current = res.outcome.state;
+    if (res.staleConflict || current.status === "idle") {
+      return;
+    }
+  }
+
+  if (current.status === "in_progress" && isQuestionnaireComplete(current.answers)) {
+    commitSessionAction(current, { type: "SUBMIT", now: backend.now() }, backend);
+  }
 }
 
 export function loadResponses(backend: SessionBackend = createBrowserSessionBackend()): Response[] {

@@ -87,11 +87,13 @@ function clampScore(value: number): number {
 export function computeSubScores(responses: readonly Response[]): SubScores {
   // Deduplicate scored items (last-write-wins) so duplicate entries never double-weight an item.
   const deduped = new Map<string, LikertValue>();
-  for (const r of responses) {
-    if (!r || typeof r.itemId !== "string") continue;
-    if (!SCORED_ITEM_MAP.has(r.itemId)) continue;
-    if (!isLikertValue(r.value)) continue;
-    deduped.set(r.itemId, r.value);
+  if (Array.isArray(responses)) {
+    for (const r of responses) {
+      if (!r || typeof r.itemId !== "string") continue;
+      if (!SCORED_ITEM_MAP.has(r.itemId)) continue;
+      if (!isLikertValue(r.value)) continue;
+      deduped.set(r.itemId, r.value);
+    }
   }
 
   const acc = new Map<SubScore, number[]>();
@@ -131,14 +133,19 @@ export function contrast(subs: SubScores, neg: SubScore, pos: SubScore): number 
   return subs[pos].score - subs[neg].score;
 }
 
-/** True when both poles are high (holds-both) rather than genuinely neutral — the compatibilist / Kantian case. */
+/** True when both poles are answered and high (holds-both) rather than genuinely neutral — the compatibilist / Kantian case. */
 export function holdsBoth(
   subs: SubScores,
   a: SubScore,
   b: SubScore,
   threshold: number = THRESHOLDS.holdsBoth,
 ): boolean {
-  return subs[a].score >= threshold && subs[b].score >= threshold;
+  return (
+    subs[a].n > 0 &&
+    subs[b].n > 0 &&
+    subs[a].score >= threshold &&
+    subs[b].score >= threshold
+  );
 }
 
 /** True when both poles are answered and low (hard-skeptic / rejects-both case). */
@@ -174,25 +181,30 @@ export function checkAttention(
   checks: readonly AttentionCheck[] = ATTENTION_CHECKS,
 ): AttentionResult {
   const byId = new Map<string, LikertValue>();
-  for (const r of responses) {
-    if (!r || typeof r.itemId !== "string") continue;
-    if (!isLikertValue(r.value)) continue;
-    byId.set(r.itemId, r.value);
+  if (Array.isArray(responses)) {
+    for (const r of responses) {
+      if (!r || typeof r.itemId !== "string") continue;
+      if (!isLikertValue(r.value)) continue;
+      byId.set(r.itemId, r.value);
+    }
   }
 
   let passed = 0;
   let failed = 0;
   let total = 0;
-  for (const c of checks) {
-    const v = byId.get(c.id);
-    if (v === undefined) continue;
-    total++;
-    const ok =
-      c.expected === "Agree"
-        ? v >= THRESHOLDS.attentionAgreeMin
-        : v <= THRESHOLDS.attentionDisagreeMax;
-    if (ok) passed++;
-    else failed++;
+  if (Array.isArray(checks)) {
+    for (const c of checks) {
+      if (!c || typeof c.id !== "string") continue;
+      const v = byId.get(c.id);
+      if (v === undefined) continue;
+      total++;
+      const ok =
+        c.expected === "Agree"
+          ? v >= THRESHOLDS.attentionAgreeMin
+          : v <= THRESHOLDS.attentionDisagreeMax;
+      if (ok) passed++;
+      else failed++;
+    }
   }
   return { passed, failed, total, ok: failed === 0 };
 }
@@ -201,7 +213,6 @@ export interface SubScoreReading extends SubScoreResult {
   readonly sub: SubScore;
   readonly band: ScoreBand;
   readonly tentative: boolean;
-  readonly missing: boolean;
 }
 
 export type ContrastStance =
@@ -267,7 +278,6 @@ function toReading(subs: SubScores, sub: SubScore): SubScoreReading {
     agreement: result.agreement,
     band: classifyBand(result.score),
     tentative: isTentative(result),
-    missing: result.n === 0,
   };
 }
 

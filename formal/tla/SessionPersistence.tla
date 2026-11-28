@@ -4,13 +4,23 @@
 \* Formal model of multi-tab browser localStorage persistence, optimistic CAS revision
 \* reconciliation, rapid/concurrent submit idempotency, Retake/Reset non-clobbering,
 \* and corrupted storage self-healing recovery.
+\*
+\* Atomicity assumption:
+\*   Each action (GrantConsent, AnswerNext, Submit, Reset, SyncOrReload) models one
+\*   synchronous JS turn performing localStorage.getItem -> pure reconciliation ->
+\*   localStorage.setItem as a single atomic step. This matches single-threaded JS
+\*   execution per tab and serialized storage access, but browser localStorage does NOT
+\*   provide hardware CAS across concurrent OS tab processes that interleave between
+\*   getItem and setItem within the same millisecond; true cross-process read-modify-write
+\*   atomicity would require Web Locks API or IndexedDB transactions.
 
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS
   Tabs,                 \* Set of concurrent browser tabs, e.g. {"t1", "t2"}
   MaxRev,               \* Finite bound on revision / session generation counters
-  UseCasGuard,          \* TRUE in fixed design; FALSE reproduces stale-tab clobber bug
+  UseCasGuard,          \* TRUE in fixed design; FALSE reproduces stale-tab blind overwrite
+  UseSidGuard,          \* TRUE in fixed design; FALSE reproduces rev-only CAS resurrection after heal
   UseCorruptionGuard    \* TRUE in fixed design; FALSE reproduces unvalidated JSON crash bug
 
 VARIABLES
@@ -70,27 +80,29 @@ GrantConsent(t) ==
          /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
                         tabSid, tabRev, tabAnswered, resetHistory, highWaterRev, corruptCount>>
      ELSE IF UseCasGuard THEN
-       LET baseRev == Max(storeRev, tabRev[t])
-       IN IF storeRev > tabRev[t] /\ storeStatus # "idle" THEN
-            \* Another tab already granted consent or completed — adopt without clobbering
-            /\ tabStatus' = [tabStatus EXCEPT ![t] = storeStatus]
-            /\ tabSid' = [tabSid EXCEPT ![t] = storeSid]
-            /\ tabRev' = [tabRev EXCEPT ![t] = storeRev]
-            /\ tabAnswered' = [tabAnswered EXCEPT ![t] = storeAnswered]
-            /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
-                           resetHistory, highWaterRev, corruptCount>>
-          ELSE
-            /\ baseRev < MaxRev
+       IF storeStatus # "idle" /\ (UseSidGuard \/ storeRev > tabRev[t]) THEN
+         \* Another tab already granted consent or completed — adopt without clobbering
+         /\ tabStatus' = [tabStatus EXCEPT ![t] = storeStatus]
+         /\ tabSid' = [tabSid EXCEPT ![t] = storeSid]
+         /\ tabRev' = [tabRev EXCEPT ![t] = storeRev]
+         /\ tabAnswered' = [tabAnswered EXCEPT ![t] = storeAnswered]
+         /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
+                        resetHistory, highWaterRev, corruptCount>>
+       ELSE
+         \* Storage is idle (or UseSidGuard=FALSE missed a lower-rev active session)
+         LET nextRev == IF UseSidGuard THEN storeRev + 1 ELSE Max(storeRev, tabRev[t]) + 1
+             nextSid == IF UseSidGuard THEN storeSid ELSE tabSid[t]
+         IN /\ nextRev <= MaxRev
             /\ storeStatus' = "in_progress"
-            /\ storeSid' = storeSid
-            /\ storeRev' = baseRev + 1
+            /\ storeSid' = nextSid
+            /\ storeRev' = nextRev
             /\ storeConsent' = TRUE
             /\ storeAnswered' = 0
             /\ tabStatus' = [tabStatus EXCEPT ![t] = "in_progress"]
-            /\ tabSid' = [tabSid EXCEPT ![t] = storeSid]
-            /\ tabRev' = [tabRev EXCEPT ![t] = baseRev + 1]
+            /\ tabSid' = [tabSid EXCEPT ![t] = nextSid]
+            /\ tabRev' = [tabRev EXCEPT ![t] = nextRev]
             /\ tabAnswered' = [tabAnswered EXCEPT ![t] = 0]
-            /\ highWaterRev' = Max(highWaterRev, baseRev + 1)
+            /\ highWaterRev' = Max(highWaterRev, nextRev)
             /\ UNCHANGED <<resetHistory, corruptCount>>
      ELSE
        \* Buggy: blindly overwrite storage from tab's stale view
@@ -131,8 +143,8 @@ AnswerNext(t) ==
          /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
                         tabSid, tabRev, tabAnswered, resetHistory, highWaterRev, corruptCount>>
      ELSE IF UseCasGuard THEN
-       IF (storeRev > tabRev[t] /\ storeSid # tabSid[t]) \/ (storeSid # tabSid[t] /\ storeStatus = "idle") THEN
-         \* Stale tab conflict: another tab reset or healed to a newer session -> sync, DO NOT clobber
+       IF (UseSidGuard /\ storeSid # tabSid[t]) \/ (~UseSidGuard /\ storeRev > tabRev[t] /\ storeSid # tabSid[t]) THEN
+         \* Stale tab conflict: another tab reset, healed, or started a new session -> sync & reject
          /\ tabStatus' = [tabStatus EXCEPT ![t] = storeStatus]
          /\ tabSid' = [tabSid EXCEPT ![t] = storeSid]
          /\ tabRev' = [tabRev EXCEPT ![t] = storeRev]
@@ -148,20 +160,21 @@ AnswerNext(t) ==
          /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
                         resetHistory, highWaterRev, corruptCount>>
        ELSE
-         \* Fresh or same-session merge onto stored revision
+         \* Apply transition onto stored (when stored is newer) or local (when !storedIsNewer).
+         \* No hidden storeSid = tabSid[t] guard: if UseSidGuard = FALSE, a stale tab whose
+         \* pre-corruption rev >= healed/new rev honestly executes here and resurrects tabSid[t]!
          LET baseRev == Max(storeRev, tabRev[t])
              nextAns == IF storeRev > tabRev[t]
                         THEN Max(storeAnswered, tabAnswered[t] + 1)
                         ELSE tabAnswered[t] + 1
          IN /\ baseRev < MaxRev
-            /\ storeSid = tabSid[t]
             /\ storeStatus' = "in_progress"
-            /\ storeSid' = storeSid
+            /\ storeSid' = tabSid[t]
             /\ storeRev' = baseRev + 1
             /\ storeConsent' = TRUE
             /\ storeAnswered' = nextAns
             /\ tabStatus' = [tabStatus EXCEPT ![t] = "in_progress"]
-            /\ tabSid' = [tabSid EXCEPT ![t] = storeSid]
+            /\ tabSid' = [tabSid EXCEPT ![t] = tabSid[t]]
             /\ tabRev' = [tabRev EXCEPT ![t] = baseRev + 1]
             /\ tabAnswered' = [tabAnswered EXCEPT ![t] = nextAns]
             /\ highWaterRev' = Max(highWaterRev, baseRev + 1)
@@ -204,8 +217,8 @@ Submit(t) ==
          /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
                         tabSid, tabRev, tabAnswered, resetHistory, highWaterRev, corruptCount>>
      ELSE IF UseCasGuard THEN
-       IF (storeRev > tabRev[t] /\ storeSid # tabSid[t]) \/ (storeSid # tabSid[t] /\ storeStatus = "idle") THEN
-         \* Stale tab tried to submit after another tab Reset or healed -> REJECT & sync!
+       IF (UseSidGuard /\ storeSid # tabSid[t]) \/ (~UseSidGuard /\ storeRev > tabRev[t] /\ storeSid # tabSid[t]) THEN
+         \* Stale tab tried to submit after another tab Reset, healed, or started a new session -> REJECT & sync!
          /\ tabStatus' = [tabStatus EXCEPT ![t] = storeStatus]
          /\ tabSid' = [tabSid EXCEPT ![t] = storeSid]
          /\ tabRev' = [tabRev EXCEPT ![t] = storeRev]
@@ -221,16 +234,16 @@ Submit(t) ==
          /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
                         resetHistory, highWaterRev, corruptCount>>
        ELSE
+         \* No hidden storeSid = tabSid[t] guard: honestly exposes resurrection if UseSidGuard = FALSE.
          LET baseRev == Max(storeRev, tabRev[t])
          IN /\ baseRev < MaxRev
-            /\ storeSid = tabSid[t]
             /\ storeStatus' = "completed"
-            /\ storeSid' = storeSid
+            /\ storeSid' = tabSid[t]
             /\ storeRev' = baseRev + 1
             /\ storeConsent' = TRUE
             /\ storeAnswered' = 2
             /\ tabStatus' = [tabStatus EXCEPT ![t] = "completed"]
-            /\ tabSid' = [tabSid EXCEPT ![t] = storeSid]
+            /\ tabSid' = [tabSid EXCEPT ![t] = tabSid[t]]
             /\ tabRev' = [tabRev EXCEPT ![t] = baseRev + 1]
             /\ tabAnswered' = [tabAnswered EXCEPT ![t] = 2]
             /\ highWaterRev' = Max(highWaterRev, baseRev + 1)
@@ -250,23 +263,28 @@ Submit(t) ==
 
 Reset(t) ==
   /\ tabStatus[t] \in {"in_progress", "completed"}
-  /\ LET baseRev == IF storeStatus = "corrupted" THEN tabRev[t] ELSE Max(storeRev, tabRev[t])
-         newSid  == Max(storeSid, tabSid[t]) + 1
-         retired == IF storeStatus \in {"in_progress", "completed"} THEN {storeSid, tabSid[t]} ELSE {tabSid[t]}
-     IN /\ baseRev < MaxRev
-        /\ newSid <= MaxRev
-        /\ storeStatus' = "idle"
-        /\ storeSid' = newSid
-        /\ storeRev' = baseRev + 1
-        /\ storeConsent' = FALSE
-        /\ storeAnswered' = 0
-        /\ tabStatus' = [tabStatus EXCEPT ![t] = "idle"]
-        /\ tabSid' = [tabSid EXCEPT ![t] = newSid]
-        /\ tabRev' = [tabRev EXCEPT ![t] = baseRev + 1]
-        /\ tabAnswered' = [tabAnswered EXCEPT ![t] = 0]
-        /\ resetHistory' = resetHistory \cup retired
-        /\ highWaterRev' = Max(highWaterRev, baseRev + 1)
-        /\ UNCHANGED <<corruptCount>>
+  /\ IF storeStatus = "corrupted" /\ ~UseCorruptionGuard THEN
+       /\ tabStatus' = [tabStatus EXCEPT ![t] = "crashed"]
+       /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
+                      tabSid, tabRev, tabAnswered, resetHistory, highWaterRev, corruptCount>>
+     ELSE
+       LET baseRev == IF storeStatus = "corrupted" THEN tabRev[t] ELSE Max(storeRev, tabRev[t])
+           newSid  == Max(storeSid, tabSid[t]) + 1
+           retired == IF storeStatus \in {"in_progress", "completed"} THEN {storeSid, tabSid[t]} ELSE {tabSid[t]}
+       IN /\ baseRev < MaxRev
+          /\ newSid <= MaxRev
+          /\ storeStatus' = "idle"
+          /\ storeSid' = newSid
+          /\ storeRev' = baseRev + 1
+          /\ storeConsent' = FALSE
+          /\ storeAnswered' = 0
+          /\ tabStatus' = [tabStatus EXCEPT ![t] = "idle"]
+          /\ tabSid' = [tabSid EXCEPT ![t] = newSid]
+          /\ tabRev' = [tabRev EXCEPT ![t] = baseRev + 1]
+          /\ tabAnswered' = [tabAnswered EXCEPT ![t] = 0]
+          /\ resetHistory' = resetHistory \cup retired
+          /\ highWaterRev' = Max(highWaterRev, baseRev + 1)
+          /\ UNCHANGED <<corruptCount>>
 
 SyncOrReload(t) ==
   /\ tabStatus[t] # "crashed"
@@ -291,8 +309,7 @@ SyncOrReload(t) ==
          /\ UNCHANGED <<storeStatus, storeSid, storeRev, storeConsent, storeAnswered,
                         tabSid, tabRev, tabAnswered, resetHistory, highWaterRev, corruptCount>>
      ELSE
-       \* Sync from shared storage on cold reload or storage event
-       /\ (storeRev >= tabRev[t] \/ storeSid # tabSid[t])
+       \* Cold reload or external sync adopts shared storage unconditionally
        /\ tabStatus' = [tabStatus EXCEPT ![t] = storeStatus]
        /\ tabSid' = [tabSid EXCEPT ![t] = storeSid]
        /\ tabRev' = [tabRev EXCEPT ![t] = storeRev]

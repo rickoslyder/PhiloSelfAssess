@@ -142,10 +142,7 @@ export function assessUiReducer(model: AssessUiModel, event: AssessUiEvent): Ass
 
     case "EXTERNAL_EVENT": {
       if (event.event.kind === "cleared") {
-        const nextSession = createIdleSession(
-          event.nextSessionId,
-          model.session.revision + 1,
-        );
+        const nextSession = createIdleSession(event.nextSessionId, 0);
         return {
           ...model,
           session: nextSession,
@@ -196,7 +193,6 @@ export type AssessViewState =
       readonly canSubmit: boolean;
       readonly submitting: boolean;
       readonly firstUnansweredId: string | null;
-      readonly isEditingCompleted: boolean;
       readonly storageDegraded: boolean;
       readonly notice: string | null;
     };
@@ -233,7 +229,6 @@ export function deriveAssessViewState(model: AssessUiModel): AssessViewState {
     canSubmit,
     submitting: model.submitting,
     firstUnansweredId,
-    isEditingCompleted: model.session.status === "completed",
     storageDegraded: model.storageDegraded,
     notice: model.notice,
   };
@@ -260,6 +255,7 @@ export type ResultViewState =
       readonly kind: "incomplete";
       readonly answeredCount: number;
       readonly totalCount: number;
+      readonly readyToSubmit: boolean;
       readonly hasConsent: boolean;
       readonly source: "session" | "url";
       readonly notice: string | null;
@@ -293,6 +289,7 @@ export function deriveResultViewState(input: ResultViewInput): ResultViewState {
       kind: "incomplete",
       answeredCount: urlDecoded.answeredCount,
       totalCount,
+      readyToSubmit: false,
       hasConsent: sessionHasConsent(input.session),
       source: "url",
       notice: "This results link contains an incomplete set of answers.",
@@ -315,6 +312,7 @@ export function deriveResultViewState(input: ResultViewInput): ResultViewState {
       kind: "incomplete",
       answeredCount: urlDecoded.answeredCount,
       totalCount,
+      readyToSubmit: false,
       hasConsent: sessionHasConsent(input.session),
       source: "url",
       notice: "This link was truncated and only contains partial answers.",
@@ -359,10 +357,12 @@ export function deriveResultViewState(input: ResultViewInput): ResultViewState {
   }
 
   if (input.session.status === "in_progress") {
+    const answeredCount = countAnsweredQuestions(input.session.answers);
     return {
       kind: "incomplete",
-      answeredCount: countAnsweredQuestions(input.session.answers),
+      answeredCount,
       totalCount,
+      readyToSubmit: answeredCount === totalCount,
       hasConsent: true,
       source: "session",
       notice: input.recoveredFromCorruption
@@ -378,6 +378,7 @@ export function deriveResultViewState(input: ResultViewInput): ResultViewState {
       kind: "incomplete",
       answeredCount: countAnsweredQuestions(input.session.answers),
       totalCount,
+      readyToSubmit: false,
       hasConsent: true,
       source: "session",
       notice: "Your saved responses were incomplete. Resume to finish the remaining statements.",

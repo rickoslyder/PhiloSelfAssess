@@ -24,14 +24,27 @@ export default function Assess() {
   sessionRef.current = model.session;
 
   useEffect(() => {
+    submittingRef.current = false;
     const loaded = loadSessionState();
     sessionRef.current = loaded.state;
     dispatch({ type: "HYDRATED", loaded });
 
-    return subscribeSession((event) => {
+    const unsubscribe = subscribeSession((event) => {
+      submittingRef.current = false;
       dispatch({ type: "EXTERNAL_EVENT", event, nextSessionId: generateSessionId() });
     });
+
+    return () => {
+      submittingRef.current = false;
+      unsubscribe();
+    };
   }, []);
+
+  useEffect(() => {
+    if (!model.submitting) {
+      submittingRef.current = false;
+    }
+  }, [model.session, model.submitting]);
 
   const view = deriveAssessViewState(model);
 
@@ -64,22 +77,28 @@ export default function Assess() {
     submittingRef.current = true;
     dispatch({ type: "SUBMIT_START" });
 
-    const result = commitSessionAction(sessionRef.current, {
-      type: "SUBMIT",
-      now: new Date().toISOString(),
-    });
-    sessionRef.current = result.outcome.state;
-    dispatch({ type: "COMMIT_RESULT", result });
+    let navigating = false;
+    try {
+      const result = commitSessionAction(sessionRef.current, {
+        type: "SUBMIT",
+        now: new Date().toISOString(),
+      });
+      sessionRef.current = result.outcome.state;
+      dispatch({ type: "COMMIT_RESULT", result });
 
-    if (
-      (result.outcome.kind === "updated" || result.outcome.kind === "noop") &&
-      result.outcome.effect === "navigate_result"
-    ) {
-      router.push("/result");
-      return;
+      if (
+        (result.outcome.kind === "updated" || result.outcome.kind === "noop") &&
+        result.outcome.effect === "navigate_result"
+      ) {
+        navigating = true;
+        router.push("/result");
+      }
+    } finally {
+      if (!navigating) {
+        submittingRef.current = false;
+        dispatch({ type: "SUBMIT_END" });
+      }
     }
-    submittingRef.current = false;
-    dispatch({ type: "SUBMIT_END" });
   }
 
   if (view.kind === "hydrating") {

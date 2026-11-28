@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Run TLC model checks across formal/tla/*.tla:
+//   - Verifies tla2tools.jar matches the SHA256-pinned v1.7.4 release
 //   - *_Fixed.cfg MUST PASS with 0 errors
-//   - *_Buggy*.cfg MUST FAIL with an invariant violation (proving the spec catches real bugs)
+//   - *_Buggy*.cfg MUST FAIL with the EXACT invariant declared in `\* EXPECTED_VIOLATION: <Inv>`
+//     (and never accept TypeOK or a wrong invariant)
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,12 +15,29 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const TLA_DIR = path.join(ROOT, "formal/tla");
-const TLA_JAR = process.env.TLA2TOOLS_JAR || "/usr/local/share/tla/tla2tools.jar";
+const EXPECTED_TLA_SHA256 =
+  "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
+const DEFAULT_TLA_JAR = "/usr/local/share/tla/tla2tools-v1.7.4.jar";
+const TLA_JAR = process.env.TLA2TOOLS_JAR || DEFAULT_TLA_JAR;
 
 if (!fs.existsSync(TLA_JAR)) {
-  console.error(`FAIL tla2tools.jar not found at ${TLA_JAR} (set TLA2TOOLS_JAR to override)`);
+  console.error(
+    `FAIL tla2tools.jar not found at ${TLA_JAR} (set TLA2TOOLS_JAR to override; expected v1.7.4 SHA256 ${EXPECTED_TLA_SHA256})`,
+  );
   process.exit(1);
 }
+
+const actualSha = crypto
+  .createHash("sha256")
+  .update(fs.readFileSync(TLA_JAR))
+  .digest("hex");
+if (actualSha !== EXPECTED_TLA_SHA256) {
+  console.error(
+    `FAIL tla2tools.jar SHA256 mismatch for ${TLA_JAR}\n  expected: ${EXPECTED_TLA_SHA256}\n  actual:   ${actualSha}`,
+  );
+  process.exit(1);
+}
+console.log(`  ok   tla2tools.jar v1.7.4 SHA256 verified (${TLA_JAR})`);
 
 const specs = fs
   .readdirSync(TLA_DIR)
@@ -31,10 +51,30 @@ if (specs.length === 0) {
 
 let failures = 0;
 
+function readExpectedViolation(cfgPath) {
+  const cfgText = fs.readFileSync(cfgPath, "utf8");
+  const match = cfgText.match(/\\\*\s*EXPECTED_VIOLATION:\s*(\w+)/);
+  return match ? match[1] : null;
+}
+
 function runTlc(specPath, cfgPath, expectPass) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "psa-tlc-"));
   const specName = path.basename(specPath);
   const cfgName = path.basename(cfgPath);
+
+  let expectedViolation = null;
+  if (!expectPass) {
+    expectedViolation = readExpectedViolation(cfgPath);
+    if (!expectedViolation || expectedViolation === "TypeOK") {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      console.error(
+        `  FAIL ${specName} [${cfgName}] must declare a non-TypeOK '\\* EXPECTED_VIOLATION: <Invariant>' directive`,
+      );
+      failures++;
+      return;
+    }
+  }
+
   const res = spawnSync(
     "java",
     [
@@ -43,7 +83,7 @@ function runTlc(specPath, cfgPath, expectPass) {
       TLA_JAR,
       "tlc2.TLC",
       "-workers",
-      "auto",
+      expectPass ? "auto" : "1",
       "-cleanup",
       "-deadlock",
       "-metadir",
@@ -79,13 +119,14 @@ function runTlc(specPath, cfgPath, expectPass) {
       failures++;
     }
   } else {
-    if (res.status !== 0 && violatedMatch) {
+    const actualViolation = violatedMatch ? violatedMatch[1] : null;
+    if (res.status !== 0 && actualViolation === expectedViolation) {
       console.log(
-        `  ok   ${specName} [${cfgName}] FAILED as expected (violated ${violatedMatch[1]}; ${summary})`,
+        `  ok   ${specName} [${cfgName}] FAILED as expected (violated ${actualViolation}; ${summary})`,
       );
     } else {
       console.error(
-        `  FAIL ${specName} [${cfgName}] expected invariant violation, got exit=${res.status}`,
+        `  FAIL ${specName} [${cfgName}] expected violation of ${expectedViolation}, got ${actualViolation ?? "none"} (exit=${res.status})`,
       );
       console.error(out.slice(-1500));
       failures++;

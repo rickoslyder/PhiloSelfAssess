@@ -157,6 +157,24 @@ describe("Psychometric scoring property tests", () => {
     expect(center(Number.NaN as LikertValue)).toBe(0);
     expect(center(999 as LikertValue)).toBe(0);
     expect(checkAttention(forced)).toEqual({ passed: 0, failed: 0, total: 0, ok: true });
+
+    // Non-array runtime inputs to computeSubScores / checkAttention never throw:
+    for (const badInput of [null, undefined, {}, 42, "not-an-array"]) {
+      const s = computeSubScores(badInput as unknown as Response[]);
+      expect(s.Reason).toEqual({ score: 50, n: 0, agreement: 0 });
+      expect(checkAttention(badInput as unknown as Response[])).toEqual({
+        passed: 0,
+        failed: 0,
+        total: 0,
+        ok: true,
+      });
+    }
+    expect(checkAttention([], null as unknown as typeof ATTENTION_CHECKS)).toEqual({
+      passed: 0,
+      failed: 0,
+      total: 0,
+      ok: true,
+    });
   });
 
   it("deduplicates duplicate itemIds (last-write-wins) without double-weighting or inflating n", () => {
@@ -308,5 +326,11 @@ describe("Pure profile classification & framing", () => {
     expect(isTentative({ score: 50, n: 0, agreement: 0 })).toBe(false);
     expect(isTentative({ score: 50, n: 6, agreement: 0.59 })).toBe(true);
     expect(isTentative({ score: 50, n: 6, agreement: 0.6 })).toBe(false);
+  });
+
+  it("guards holdsBoth and holdsNeither with n > 0 so unanswered 50s never match", () => {
+    const empty = computeSubScores([]);
+    expect(holdsBoth(empty, "Reason", "Experience", 50)).toBe(false);
+    expect(holdsNeither(empty, "Reason", "Experience", 50)).toBe(false);
   });
 });
