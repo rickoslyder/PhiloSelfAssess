@@ -7,10 +7,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "lint": "npm run typecheck && npm run check:ratchets",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify:scoring": "bun run scripts/verify-scoring.ts"
+    "verify:scoring": "vite-node scripts/verify-scoring.ts",
+    "export:lean": "vite-node scripts/export-state-tables.ts",
+    "check:lean-drift": "vite-node scripts/export-state-tables.ts --check",
+    "check:ratchets": "node scripts/check-architecture-ratchets.mjs",
+    "verify:lean": "cd formal/lean && lake build",
+    "verify:tla": "node scripts/verify-tla.mjs"
   },
   "dependencies": {
     "next": "^15.1.0",

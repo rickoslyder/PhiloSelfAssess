@@ -1,0 +1,5 @@
+name = "PhiloSelfAssess"
+defaultTargets = ["PhiloSelfAssess"]
+
+[[lean_lib]]
+name = "PhiloSelfAssess"
