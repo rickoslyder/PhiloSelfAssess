@@ -6,7 +6,6 @@
   --line: #262a33;
   --accent: #6ea8fe;
   --warn: #e0a458;
-  --pos: #5bc98a;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);

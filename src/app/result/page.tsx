@@ -1,42 +1,174 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AXES, type SubScore } from "@/lib/constructs";
-import { computeSubScores, contrast, holdsBoth, checkAttention, type SubScores } from "@/lib/scoring";
-import { loadResponses, clearAll } from "@/lib/session";
+import type { AxisInterpretation, SubScoreReading } from "@/lib/scoring";
+import { createIdleSession, reconcileExternalState, type SessionEnvelope } from "@/lib/quiz-machine";
+import {
+  generateSessionId,
+  loadSessionState,
+  resetSession,
+  subscribeSession,
+} from "@/lib/session";
+import { deriveResultViewState, formatContrastStance } from "@/lib/ui-state";
 
-function Bar({ label, score, tentative }: { label: string; score: number; tentative?: boolean }) {
+function Bar({ label, reading }: { label: string; reading: SubScoreReading }) {
   return (
     <div className="axis-row">
       <div className="lbl">
-        <span>{label}{tentative && <span className="flag"> · mixed, tentative</span>}</span>
-        <span>{score}</span>
+        <span>
+          {label}
+          {reading.missing && <span className="flag"> · unanswered</span>}
+          {reading.tentative && <span className="flag"> · mixed, tentative</span>}
+        </span>
+        <span>{reading.score}</span>
       </div>
-      <div className="bar"><i style={{ width: `${score}%` }} /></div>
+      <div className="bar"><i style={{ width: `${reading.score}%` }} /></div>
     </div>
   );
 }
 
-function tentative(subs: SubScores, s: SubScore) {
-  return subs[s].n > 0 && subs[s].agreement < 0.6;
+function AxisCard({ axis }: { axis: AxisInterpretation }) {
+  return (
+    <section className="card">
+      <h2 style={{ marginTop: 0 }}>
+        {axis.label} <span className="tag">{axis.domain}</span>
+      </h2>
+
+      {axis.kind === "contrast" && (
+        <>
+          <Bar label={axis.neg.sub} reading={axis.neg} />
+          <Bar label={axis.pos.sub} reading={axis.pos} />
+          <p className="muted" style={{ margin: ".4rem 0 0" }}>
+            You {formatContrastStance(axis.neg.sub, axis.pos.sub, axis.stance)}.
+          </p>
+        </>
+      )}
+
+      {axis.kind === "single" && (
+        <Bar label={`${axis.lowLabel} ← → ${axis.highLabel}`} reading={axis.reading} />
+      )}
+
+      {axis.kind === "bars" && (
+        <>
+          {axis.readings.map((reading) => (
+            <Bar key={reading.sub} label={reading.sub} reading={reading} />
+          ))}
+          {axis.framing.kind === "compatibilist" && (
+            <p className="muted" style={{ margin: ".4rem 0 0" }}>
+              High on both — a <strong>compatibilist</strong> leaning (freedom and determinism as reconcilable).
+            </p>
+          )}
+          {axis.framing.kind === "hard_skeptic" && (
+            <p className="muted" style={{ margin: ".4rem 0 0" }}>
+              Low on both — a <strong>hard-skeptic</strong> leaning (skeptical of both libertarian freedom and strict determinism).
+            </p>
+          )}
+          {axis.framing.kind === "nihilism_reframe" && (
+            <p className="muted" style={{ margin: ".4rem 0 0" }}>
+              Your high nihilism reframes this: meaning as neither given nor self-authored.
+            </p>
+          )}
+          {axis.note && (
+            <p className="muted" style={{ fontSize: ".82rem", margin: ".5rem 0 0" }}>
+              {axis.note}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
 }
 
 export default function Result() {
   const router = useRouter();
-  const responses = loadResponses();
+  const [hydrated, setHydrated] = useState(false);
+  const [session, setSession] = useState<SessionEnvelope>(() => createIdleSession("hydrating", 0));
+  const [urlStateParam, setUrlStateParam] = useState<string | null>(null);
+  const [recoveredFromCorruption, setRecoveredFromCorruption] = useState(false);
+  const [storageDegraded, setStorageDegraded] = useState(false);
 
-  if (responses.length === 0) {
+  useEffect(() => {
+    const loaded = loadSessionState();
+    setSession(loaded.state);
+    setRecoveredFromCorruption(loaded.recoveredFromCorruption);
+    setStorageDegraded(loaded.storageDegraded);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      setUrlStateParam(params.get("s"));
+    }
+    setHydrated(true);
+
+    return subscribeSession((event) => {
+      if (event.kind === "cleared") {
+        setSession((prev) => createIdleSession(generateSessionId(), prev.revision + 1));
+      } else if (event.kind === "envelope") {
+        setSession((prev) => reconcileExternalState(prev, event.envelope).state);
+      }
+    });
+  }, []);
+
+  const view = deriveResultViewState({
+    hydrated,
+    session,
+    urlStateParam,
+    recoveredFromCorruption,
+    storageDegraded,
+  });
+
+  function handleRetake() {
+    const reset = resetSession(session);
+    setSession(reset.outcome.state);
+    router.push("/");
+  }
+
+  if (view.kind === "hydrating") {
     return (
       <>
-        <h1>No answers yet</h1>
-        <p className="muted">Take the assessment to see your worldview map.</p>
-        <Link className="btn" href="/">Start</Link>
+        <h1>Your worldview map</h1>
+        <p className="muted">Loading your worldview map…</p>
       </>
     );
   }
 
-  const subs = computeSubScores(responses);
-  const attn = checkAttention(responses);
+  if (view.kind === "empty") {
+    return (
+      <>
+        <h1>No answers yet</h1>
+        <p className="muted">{view.message}</p>
+        <p>
+          <Link className="btn" href="/">Start</Link>
+        </p>
+      </>
+    );
+  }
+
+  if (view.kind === "incomplete") {
+    return (
+      <>
+        <h1>Assessment incomplete</h1>
+        {view.notice && (
+          <div className="card">
+            <span className="flag">{view.notice}</span>
+          </div>
+        )}
+        <p className="muted">
+          You have answered {view.answeredCount} of {view.totalCount} statements. Complete the
+          remaining statements so your map reflects all constructs rather than missing data.
+        </p>
+        <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
+          <Link className="btn" href={view.hasConsent ? "/assess" : "/consent"}>
+            {view.hasConsent ? "Resume assessment" : "Start assessment"}
+          </Link>
+          <button className="btn ghost" type="button" onClick={handleRetake}>
+            Start over
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  const { profile } = view;
 
   return (
     <>
@@ -46,63 +178,35 @@ export default function Result() {
         This is a mirror for reflection, not a diagnosis.
       </p>
 
-      {!attn.ok && (
+      {view.notice && (
+        <div className="card">
+          <span className="flag">{view.notice}</span>
+        </div>
+      )}
+
+      {!profile.attention.ok && (
         <div className="card">
           <span className="flag">
-            Heads up: {attn.failed} attention-check answer(s) didn&apos;t match. Some results below may
+            Heads up: {profile.attention.failed} attention-check answer(s) didn&apos;t match. Some results below may
             reflect skimming rather than considered views.
           </span>
         </div>
       )}
 
-      {AXES.map((axis) => (
-        <section key={axis.label} className="card">
-          <h2 style={{ marginTop: 0 }}>{axis.label} <span className="tag">{axis.domain}</span></h2>
-
-          {axis.kind === "contrast" && (() => {
-            const net = contrast(subs, axis.neg, axis.pos);
-            const both = holdsBoth(subs, axis.neg, axis.pos);
-            const lean = both ? `holds both ${axis.neg.toLowerCase()} and ${axis.pos.toLowerCase()}`
-              : net === 0 ? "balanced"
-              : `leans ${(net > 0 ? axis.pos : axis.neg).toLowerCase()} (${net > 0 ? "+" : ""}${net})`;
-            return (<>
-              <Bar label={axis.neg} score={subs[axis.neg].score} tentative={tentative(subs, axis.neg)} />
-              <Bar label={axis.pos} score={subs[axis.pos].score} tentative={tentative(subs, axis.pos)} />
-              <p className="muted" style={{ margin: ".4rem 0 0" }}>You {lean}.</p>
-            </>);
-          })()}
-
-          {axis.kind === "single" && (
-            <Bar label={`${axis.lowLabel} ← → ${axis.highLabel}`} score={subs[axis.sub].score}
-              tentative={tentative(subs, axis.sub)} />
-          )}
-
-          {axis.kind === "bars" && (<>
-            {axis.subs.map((s) => (
-              <Bar key={s} label={s} score={subs[s].score} tentative={tentative(subs, s)} />
-            ))}
-            {axis.label === "Agency" && holdsBoth(subs, "Libertarian Free Will", "Determinist Conviction") && (
-              <p className="muted" style={{ margin: ".4rem 0 0" }}>
-                High on both — a <strong>compatibilist</strong> leaning (freedom and determinism as reconcilable).
-              </p>
-            )}
-            {axis.label === "Source of meaning" && subs["Nihilism"].score >= 60 && (
-              <p className="muted" style={{ margin: ".4rem 0 0" }}>
-                Your high nihilism reframes this: meaning as neither given nor self-authored.
-              </p>
-            )}
-            {axis.note && <p className="muted" style={{ fontSize: ".82rem", margin: ".5rem 0 0" }}>{axis.note}</p>}
-          </>)}
-        </section>
+      {profile.axes.map((axis) => (
+        <AxisCard key={axis.axisId} axis={axis} />
       ))}
 
       <p className="muted" style={{ fontSize: ".85rem" }}>
         Positions are shown as leanings with soft confidence, not precise scores.
         See <Link href="/methodology">how it works &amp; where it can be wrong</Link>.
       </p>
-      <p>
-        <button className="btn ghost" onClick={() => { clearAll(); router.push("/"); }}>Retake</button>
-      </p>
+      <div style={{ display: "flex", gap: ".6rem", flexWrap: "wrap" }}>
+        <button className="btn ghost" type="button" onClick={handleRetake}>Retake</button>
+        {view.source === "session" && (
+          <Link className="btn ghost" href="/assess">Review answers</Link>
+        )}
+      </div>
     </>
   );
 }
