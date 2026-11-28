@@ -6,4 +6,8 @@ dist/
 .env*
 .DS_Store
 next-env.d.ts
+*.tsbuildinfo
 .vercel
+formal/lean/.lake/
+formal/tla/*_TTrace_*.tla
+formal/tla/states/
